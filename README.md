@@ -16,8 +16,10 @@ resume-based opening questions and a correct infographic report.
 
 - **No lag / fast responses** — Groq streaming (SSE): tokens render the
   moment they arrive, and a live **latency badge** (first-token ms + total
-  ms) is shown on every interviewer turn. Llama 3.1 8B Instant is available
-  for maximum speed; Llama 3.3 70B (default) gives the deepest follow-ups.
+  ms) is shown on every interviewer turn. GPT-OSS 20B is available for
+  maximum speed (~1000 tok/s); GPT-OSS 120B (default, ~500 tok/s) gives the
+  deepest follow-ups. Both run with `reasoning_effort: "low"` so the first
+  token arrives fast and no reasoning leaks into the spoken reply.
 - **Relevant responses** — every turn opens with a one-line reaction that
   references the candidate's specific words and claims before the next
   question, so it is obvious the interviewer is listening.
@@ -42,13 +44,13 @@ resume-based opening questions and a correct infographic report.
 - **Configurable** — role (MERN / Full-Stack, Frontend, Backend, DSA, HR),
   difficulty (Easy / Medium / Hard), and question count (6 / 8 / 10).
 - **Demo mode** — a scripted 3-question interview with a sample report, so
-  the full flow can be seen without any API key.
+  the full flow can be seen even without the backend.
 
 ## Tech stack
 
 - **Frontend:** single-file HTML/CSS/JS (`index.html`) — no build step.
 - **AI model:** Groq OpenAI-compatible chat API with streaming
-  (`llama-3.3-70b-versatile`, `llama-3.1-8b-instant`).
+  (`openai/gpt-oss-120b` default, `openai/gpt-oss-20b` fastest).
 - **Backend:** one Vercel serverless function (`api/chat.js`, Node runtime)
   that proxies to Groq so the API key stays server-side.
 - **Voice:** Web Speech API — `SpeechRecognition` for input,
@@ -59,29 +61,36 @@ resume-based opening questions and a correct infographic report.
 
 ## Run locally
 
-Open `index.html` in **Chrome** (best voice-recognition support) — that's
-it, no server or build step.
+The live interview needs the `/api/chat` backend (the Groq key is
+server-side only — there is no key field in the UI), so opening
+`index.html` as a plain file will not run a real interview. Use the
+deployed site, or run the whole project locally with the Vercel CLI:
 
-1. Paste a free **Groq API key** from
-   [console.groq.com/keys](https://console.groq.com/keys) on the setup
-   screen. It is stored only in your browser's localStorage and sent only
-   to Groq.
-2. (Bonus) Drop your **resume PDF** — the first two questions will be based
+```bash
+npm i -g vercel
+vercel dev        # serves index.html + api/chat.js together
+```
+
+Put your key in a local `.env` file first (`GROQ_API_KEY=...`, see
+`.env.example`), then open the local URL in **Chrome** (best
+voice-recognition support):
+
+1. (Bonus) Drop your **resume PDF** — the first two questions will be based
    on it.
-3. Pick role, difficulty, and question count → **Start live interview**.
-4. Answer by voice (tap the mic; it auto-sends when you stop speaking) or
+2. Pick role, difficulty, and question count → **Start live interview**.
+3. Answer by voice (tap the mic; it auto-sends when you stop speaking) or
    type. You can barge in while the interviewer is speaking.
-5. After the last question (or **End interview**), the infographic report
+4. After the last question (or **End interview**), the infographic report
    is generated.
 
-No key handy? **Try demo (mock)** runs a scripted interview with a sample
-report.
+Just want a look? **Try the demo interview (mock)** runs a scripted
+interview with a sample report, no backend needed.
 
 ## Deploy on Vercel (recommended for sharing)
 
-Deployed this way, visitors need **no API key of their own** — the key
-lives in a server environment variable and the frontend talks to
-`/api/chat`.
+Visitors need **no API key of their own** — there is no key field in the
+UI at all. The key lives in a server environment variable and the
+frontend talks to `/api/chat`.
 
 1. Push this repository to GitHub.
 2. On [vercel.com](https://vercel.com), **Add New → Project** and import
@@ -91,13 +100,12 @@ lives in a server environment variable and the frontend talks to
    - **Name:** `GROQ_API_KEY`
    - **Value:** your Groq API key (from
      [console.groq.com/keys](https://console.groq.com/keys))
-4. **Deploy.** Open the deployment URL in Chrome, leave the API key field
-   blank, upload a resume, and start the interview.
+4. **Deploy.** Open the deployment URL in Chrome, upload a resume, and
+   start the interview — nothing else to configure.
 
-How the key routing works: if a key is pasted on the setup screen, the
-browser calls Groq directly (local-file use). If the field is left blank,
-requests go to the same-origin `/api/chat` endpoint, which forwards them
-to Groq with the server-side `GROQ_API_KEY`. Streaming works on both paths.
+How it works: the browser always calls the same-origin `/api/chat`
+endpoint, which forwards requests to Groq with the server-side
+`GROQ_API_KEY` and streams the reply straight back.
 
 ## Project structure
 
@@ -119,15 +127,13 @@ to Groq with the server-side `GROQ_API_KEY`. Streaming works on both paths.
 - `api/chat.js` only allows the two models the UI offers, validates the
   message array, and caps `max_tokens`, so the endpoint can't be abused as
   a general-purpose Groq proxy.
-- A key pasted on the setup screen (local use) is stored only in that
-  browser's localStorage.
 
 ## Limitations
 
 - Voice recognition needs Chrome/Edge (Web Speech API); typing always
   works in any modern browser.
 - Text-to-speech voice quality depends on the OS/browser voices available.
-- Report quality depends on the chosen model; Llama 3.3 70B is recommended.
+- Report quality depends on the chosen model; GPT-OSS 120B is recommended.
 
 ## Author
 

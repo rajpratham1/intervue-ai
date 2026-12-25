@@ -16,7 +16,7 @@ body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--tex
 .bg{position:fixed;inset:0;z-index:-1;background:radial-gradient(900px 500px at 15% -10%,rgba(124,92,255,.35),transparent 60%),radial-gradient(800px 500px at 90% 110%,rgba(34,211,238,.22),transparent 60%),radial-gradient(600px 400px at 80% 0%,rgba(52,211,153,.12),transparent 60%),#070812}
 .wrap{max-width:1180px;margin:0 auto;padding:28px 20px 60px}
 header{display:flex;justify-content:space-between;align-items:center;margin-bottom:26px}
-.logo{font-weight:900;font-size:24px;letter-spacing:-.5px}.logo span{background:linear-gradient(90deg,var(--violet),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo{font-weight:900;font-size:24px;letter-spacing:-.5px;display:flex;align-items:center;gap:11px}.logo img{width:38px;height:38px;border-radius:11px}.logo span{background:linear-gradient(90deg,var(--violet),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
 .pill{font-size:12px;color:var(--muted);border:1px solid var(--border);padding:7px 13px;border-radius:999px;background:var(--card)}
 .screen{display:none;animation:fade .45s ease}.screen.active{display:block}
 @keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
@@ -142,7 +142,7 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:44px;lin
 <div class="bg"></div>
 <div class="wrap">
 <header>
-  <div class="logo">Intervue<span>AI</span></div>
+  <div class="logo"><img src="logo.svg" alt="Intervue AI logo">Intervue<span>AI</span></div>
   <div class="pill">⚡ Powered by Groq · Voice-first · Resume-aware</div>
 </header>
 
@@ -155,15 +155,12 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:44px;lin
   <div class="grid">
     <div class="card">
       <h2>🎙️ Interview setup</h2>
-      <label>Groq API key (optional)</label>
-      <input type="password" id="apiKey" placeholder="gsk_..." autocomplete="off">
-      <div class="hint">Leave blank if deployed with GROQ_API_KEY on Vercel — requests then go through the server, no key needed here. Running this file locally? Paste a free key from <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>; it is stored only in your browser (localStorage) and sent only to Groq.</div>
       <div class="row">
         <div>
           <label>Model</label>
           <select id="model">
-            <option value="llama-3.3-70b-versatile" selected>Llama 3.3 70B — smartest follow-ups</option>
-            <option value="llama-3.1-8b-instant">Llama 3.1 8B Instant — fastest</option>
+            <option value="openai/gpt-oss-120b" selected>GPT-OSS 120B — deepest follow-ups</option>
+            <option value="openai/gpt-oss-20b">GPT-OSS 20B — fastest</option>
           </select>
         </div>
         <div>
@@ -192,7 +189,7 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:44px;lin
       <div class="err" id="setupErr"></div>
       <div style="height:20px"></div>
       <button class="btn btn-primary" id="startBtn">Start live interview →</button>
-      <button class="btn btn-ghost" id="demoBtn">Try demo without a key (mock)</button>
+      <button class="btn btn-ghost" id="demoBtn">Try the demo interview (mock)</button>
     </div>
     <div class="card">
       <h2>📄 Your resume <span style="color:var(--cyan);font-size:12px;font-weight:800">BONUS</span></h2>
@@ -258,19 +255,18 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:44px;lin
   <div id="reportBody" style="display:none"></div>
 </section>
 
-<footer>Intervue AI · Built for the WorkMate Shield Round 2 assignment · Best in Chrome (voice recognition) · On Vercel the Groq key stays server-side (GROQ_API_KEY); a key pasted here never leaves your browser except to Groq.</footer>
+<footer>Intervue AI · Built for the WorkMate Shield Round 2 assignment · Best in Chrome (voice recognition)</footer>
 </div>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const state={key:"",model:"",role:"",difficulty:"",total:8,name:"",resume:"",demo:false,
+const state={model:"",role:"",difficulty:"",total:8,name:"",resume:"",demo:false,
   messages:[],transcript:[],qAsked:0,startedAt:0,timerInt:null,busy:false,ended:false,
   recognition:null,listening:false,interimEl:null,finalText:"",silenceTimer:null,voices:[]};
 if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 for(let i=0;i<28;i++){const b=document.createElement("i");b.style.animationDelay=(i*0.045)+"s";$("wave").appendChild(b);}
 
 /* ---------- setup ---------- */
-$("apiKey").value=localStorage.getItem("intervue_groq_key")||"";
 $("candName").value=localStorage.getItem("intervue_name")||"";
 const drop=$("drop"),fileInput=$("resumeFile");
 drop.onclick=()=>fileInput.click();
@@ -301,15 +297,7 @@ function showErr(id,msg){const e=$(id);e.textContent=msg;e.style.display="block"
 function hideErr(id){$(id).style.display="none";}
 function show(screen){document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));$(screen).classList.add("active");window.scrollTo({top:0,behavior:"smooth"});}
 
-$("startBtn").onclick=()=>{
-  hideErr("setupErr");
-  const key=$("apiKey").value.trim();
-  // Key is optional: with no key the app uses the same-origin /api/chat
-  // serverless endpoint (Vercel deployment, key lives in GROQ_API_KEY env var).
-  if(key)localStorage.setItem("intervue_groq_key",key);
-  else localStorage.removeItem("intervue_groq_key");
-  begin(false);
-};
+$("startBtn").onclick=()=>{hideErr("setupErr");begin(false);};
 $("demoBtn").onclick=()=>begin(true);
 
 function systemPrompt(){
@@ -339,7 +327,7 @@ ${state.resume?"\nCANDIDATE RESUME:\n"+state.resume:""}`;
 
 function begin(demo){
   state.demo=demo;state.ended=false;state.qAsked=0;state.messages=[];state.transcript=[];
-  state.key=$("apiKey").value.trim();state.model=$("model").value;state.role=$("role").value;
+  state.model=$("model").value;state.role=$("role").value;
   state.difficulty=$("difficulty").value;state.total=demo?3:parseInt($("qcount").value,10);
   state.name=$("candName").value.trim();localStorage.setItem("intervue_name",state.name);
   state.messages=[{role:"system",content:systemPrompt()}];
@@ -373,19 +361,10 @@ function setStatus(main,sub,orbClass){
 }
 
 /* ---------- Groq streaming ----------
-   Two routes:
-   - Key pasted on the setup screen  -> call Groq directly (local file use).
-   - No key                          -> same-origin /api/chat serverless
-     endpoint (Vercel deployment; key stays server-side in GROQ_API_KEY).
-   Both return the same OpenAI-style SSE stream. */
+   The frontend always calls the same-origin /api/chat serverless endpoint;
+   the Groq key lives server-side in the GROQ_API_KEY env var and is never
+   exposed to the browser. The endpoint returns an OpenAI-style SSE stream. */
 function chatRequest(payload){
-  if(state.key){
-    return fetch("https://api.groq.com/openai/v1/chat/completions",{
-      method:"POST",
-      headers:{"Content-Type":"application/json","Authorization":"Bearer "+state.key},
-      body:JSON.stringify(payload)
-    });
-  }
   return fetch("/api/chat",{
     method:"POST",
     headers:{"Content-Type":"application/json"},
@@ -393,16 +372,14 @@ function chatRequest(payload){
   });
 }
 function apiError(status,detail){
-  if(status===401)return new Error(state.key
-    ?"Invalid Groq API key (401). Check the key on the setup screen and try again."
-    :"Server rejected the request (401). The deployed GROQ_API_KEY may be missing or invalid.");
+  if(status===401)return new Error("Server rejected the request (401). The deployed GROQ_API_KEY may be missing or invalid.");
   if(status===429)return new Error("Groq rate limit hit (429). Wait a few seconds and press Send / tap the mic to retry.");
-  if(status===404&&!state.key)return new Error("No /api/chat endpoint found. Either deploy on Vercel with GROQ_API_KEY set, or paste your own Groq key on the setup screen.");
+  if(status===404)return new Error("Interview service not reachable (404). Please use the deployed site, or run locally with `vercel dev`.");
   return new Error("Groq error "+status+(detail?": "+detail:""));
 }
 async function groqStream(messages,onToken){
   const t0=performance.now();let firstToken=null;
-  const res=await chatRequest({model:state.model,messages,temperature:0.7,max_tokens:320,stream:true});
+  const res=await chatRequest({model:state.model,messages,temperature:0.7,max_tokens:900,stream:true,reasoning_effort:"low"});
   if(!res.ok){
     let detail="";try{const j=await res.json();detail=(j.error&&j.error.message)||j.error||"";}catch(e){}
     throw apiError(res.status,detail);
@@ -415,15 +392,15 @@ async function groqStream(messages,onToken){
     for(const line of lines){
       const s=line.trim();if(!s.startsWith("data:"))continue;
       const data=s.slice(5).trim();if(data==="[DONE]")continue;
-      try{const j=JSON.parse(data);const tok=j.choices&&j.choices[0]&&j.choices[0].delta&&j.choices[0].delta.content;
+      try{const j=JSON.parse(data);const d=j.choices&&j.choices[0]&&j.choices[0].delta;const tok=d&&typeof d.content==="string"?d.content:""; /* delta.reasoning intentionally ignored */
         if(tok){if(firstToken===null)firstToken=performance.now()-t0;full+=tok;onToken(full);}}catch(e){}
     }
   }
   return{text:full,firstMs:Math.round(firstToken||0),totalMs:Math.round(performance.now()-t0)};
 }
 async function groqJSON(messages){
-  const res=await chatRequest({model:state.model,messages,temperature:0.25,max_tokens:2600,
-    response_format:{type:"json_object"}});
+  const res=await chatRequest({model:state.model,messages,temperature:0.25,max_tokens:4000,
+    reasoning_effort:"low",response_format:{type:"json_object"}});
   if(!res.ok){
     let detail="";try{const j=await res.json();detail=(j.error&&j.error.message)||j.error||"";}catch(e){}
     throw apiError(res.status,detail);
