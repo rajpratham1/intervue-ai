@@ -1,0 +1,13 @@
+# Secrets — never commit API keys
+.env
+.env.*
+!.env.example
+
+# Dependencies / build output
+node_modules/
+.vercel/
+dist/
+
+# OS / editor noise
+.DS_Store
+*.log
