@@ -249,8 +249,21 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:44px;lin
           <select id="qcount"><option>6</option><option selected>8</option><option>10</option></select>
         </div>
       </div>
-      <label>Your name (optional)</label>
-      <input type="text" id="candName" placeholder="e.g. Pratham Kumar">
+      <div class="row">
+        <div>
+          <label>Interview language</label>
+          <select id="language">
+            <option value="en" selected>English</option>
+            <option value="hinglish">Hinglish</option>
+            <option value="hi">Hindi (हिंदी)</option>
+          </select>
+        </div>
+        <div>
+          <label>Your name (optional)</label>
+          <input type="text" id="candName" placeholder="e.g. Pratham Kumar">
+        </div>
+      </div>
+      <div class="hint">Hinglish / Hindi me Aria usi language me puchegi — jawab aap Hindi, Hinglish ya English, kisi me bhi de sakte hain. Report hamesha English me banti hai.</div>
       <label>Interviewer voice</label>
       <div class="voice-row">
         <select id="voiceSelect" aria-label="Interviewer voice"><option value="">Default voice</option></select>
@@ -279,9 +292,9 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:44px;lin
     </div>
   </div>
   <div class="feats">
-    <div class="feat"><div class="ic">⚡</div><b>Zero-lag streaming</b><p>Groq streams tokens instantly. A live latency badge shows first-token + total response time on every turn.</p></div>
+    <div class="feat"><div class="ic">⚡</div><b>Zero-lag streaming</b><p>Aria starts speaking the first sentence while the rest is still generating. A live latency badge shows first-token, time-to-first-speech + total time.</p></div>
     <div class="feat"><div class="ic">🧠</div><b>Deep follow-ups</b><p>Every answer is probed — why, how, what-if, trade-offs. Vague answers get pushed for real examples.</p></div>
-    <div class="feat"><div class="ic">🎤</div><b>Real voice</b><p>Fully hands-free: Aria speaks, then listens automatically. Just answer out loud — no buttons to tap.</p></div>
+    <div class="feat"><div class="ic">🎤</div><b>Real voice</b><p>Fully hands-free in English, Hinglish or Hindi: Aria speaks, then listens automatically. Just answer out loud — no buttons to tap.</p></div>
     <div class="feat"><div class="ic">📊</div><b>Honest report</b><p>Infographic report scored strictly from the transcript — per-question feedback, strengths, gaps.</p></div>
   </div>
 </section>
@@ -333,14 +346,18 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:44px;lin
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const state={model:"",role:"",difficulty:"",total:8,name:"",resume:"",demo:false,
+const state={model:"",role:"",difficulty:"",total:8,name:"",resume:"",demo:false,language:"en",
   messages:[],transcript:[],qAsked:0,startedAt:0,timerInt:null,busy:false,ended:false,
-  recognition:null,listening:false,interimEl:null,finalText:"",silenceTimer:null,voices:[],speaking:false,speakToken:0,silenceCount:0,lastQuestion:"",micDenied:false,recErrors:0,noSpeechTimer:null};
+  recognition:null,listening:false,interimEl:null,finalText:"",silenceTimer:null,voices:[],voice:null,speaking:false,speakToken:0,silenceCount:0,lastQuestion:"",micDenied:false,recErrors:0,noSpeechTimer:null,
+  ttsQueue:[],ttsActive:false,ttsStreamOpen:false,ttsOnDrained:null,speechT0:0,firstSpeechMs:null,streamAbort:null,currentTurn:null,turnLatEl:null,turnLatBase:""};
 if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 for(let i=0;i<28;i++){const b=document.createElement("i");b.style.animationDelay=(i*0.045)+"s";$("wave").appendChild(b);}
 
 /* ---------- setup ---------- */
 $("candName").value=localStorage.getItem("intervue_name")||"";
+$("language").value=["en","hinglish","hi"].includes(localStorage.getItem("intervue_language"))?localStorage.getItem("intervue_language"):"en";
+state.language=$("language").value;
+$("language").onchange=()=>{state.language=$("language").value;localStorage.setItem("intervue_language",state.language);pickVoice();};
 const drop=$("drop"),fileInput=$("resumeFile");
 drop.onclick=()=>fileInput.click();
 drop.ondragover=e=>{e.preventDefault();drop.classList.add("over")};
@@ -374,6 +391,11 @@ $("startBtn").onclick=()=>{hideErr("setupErr");begin(false);};
 $("startBtn2").onclick=()=>{hideErr("setupErr");begin(false);};
 $("demoBtn").onclick=()=>begin(true);
 
+function languageInstruction(){
+  if(state.language==="hinglish")return `- LANGUAGE: Speak in Hinglish — natural Roman-script Hindi mixed with English, the way Indian tech interviews actually sound. Example style: "Toh Pratham, aapne BilloraX me payment flow kaise handle kiya tha, aur wahan sabse bada trade-off kya tha?" Keep technical terms in English (React, API, database, deployment, cache). The candidate may answer in Hindi, Hinglish or English — understand all three, but always reply in Hinglish. Do not use Devanagari script.`;
+  if(state.language==="hi")return `- LANGUAGE: Speak in Hindi using Devanagari script, warm and professional. Keep technical terms in English (React, API, database, deployment, cache) as they are normally spoken in Indian tech interviews. The candidate may answer in Hindi, Hinglish or English — understand all three, but always reply in Hindi (Devanagari).`;
+  return `- LANGUAGE: Plain spoken English only.`;
+}
 function systemPrompt(){
   const resume=state.resume||$("resumeText").value.trim();
   state.resume=resume?resume.slice(0,9000):"";
@@ -387,7 +409,8 @@ STYLE — this is a spoken conversation, not an essay:
 - If an answer is vague or buzzwordy, politely push once: ask for a concrete example, a number, or the actual mechanism.
 - If an answer is wrong, gently correct it in one line and move on. Never mock.
 - Never repeat a question or topic already covered. Gradually increase depth.
-- No markdown, no bullet lists, no emojis, no stage directions. Plain spoken English only.
+- No markdown, no bullet lists, no emojis, no stage directions.
+${languageInstruction()}
 - End every turn with a topic tag on its own final line in exactly this format: [Topic: <2-4 words>]
 
 QUESTION PLAN:
@@ -404,6 +427,7 @@ function begin(demo){
   state.model=$("model").value;state.role=$("role").value;
   state.difficulty=$("difficulty").value;state.total=demo?3:parseInt($("qcount").value,10);
   state.name=$("candName").value.trim();localStorage.setItem("intervue_name",state.name);
+  state.language=$("language").value;localStorage.setItem("intervue_language",state.language);
   state.messages=[{role:"system",content:systemPrompt()}];
   $("qTotal").textContent=state.total;$("qNow").textContent="–";$("progBar").style.width="0";
   $("transcript").innerHTML="";$("latency").style.display="none";hideErr("ivErr");
@@ -439,11 +463,12 @@ function setStatus(main,sub,orbClass){
    The frontend always calls the same-origin /api/chat serverless endpoint;
    the Groq key lives server-side in the GROQ_API_KEY env var and is never
    exposed to the browser. The endpoint returns an OpenAI-style SSE stream. */
-function chatRequest(payload){
+function chatRequest(payload,signal){
   return fetch("/api/chat",{
     method:"POST",
     headers:{"Content-Type":"application/json"},
-    body:JSON.stringify(payload)
+    body:JSON.stringify(payload),
+    signal:signal||undefined
   });
 }
 function apiError(status,detail){
@@ -454,23 +479,30 @@ function apiError(status,detail){
 }
 async function groqStream(messages,onToken){
   const t0=performance.now();let firstToken=null;
-  const res=await chatRequest({model:state.model,messages,temperature:0.7,max_tokens:900,stream:true,reasoning_effort:"low"});
+  const ctrl=new AbortController();state.streamAbort=ctrl;
+  let res;
+  try{
+    res=await chatRequest({model:state.model,messages,temperature:0.7,max_tokens:900,stream:true,reasoning_effort:"low"},ctrl.signal);
+  }catch(e){ if(state.streamAbort===ctrl)state.streamAbort=null; throw e; }
   if(!res.ok){
+    if(state.streamAbort===ctrl)state.streamAbort=null;
     let detail="";try{const j=await res.json();detail=(j.error&&j.error.message)||j.error||"";}catch(e){}
     throw apiError(res.status,detail);
   }
   const reader=res.body.getReader(),dec=new TextDecoder();let buf="",full="";
-  while(true){
-    const{done,value}=await reader.read();if(done)break;
-    buf+=dec.decode(value,{stream:true});
-    const lines=buf.split("\n");buf=lines.pop();
-    for(const line of lines){
-      const s=line.trim();if(!s.startsWith("data:"))continue;
-      const data=s.slice(5).trim();if(data==="[DONE]")continue;
-      try{const j=JSON.parse(data);const d=j.choices&&j.choices[0]&&j.choices[0].delta;const tok=d&&typeof d.content==="string"?d.content:""; /* delta.reasoning intentionally ignored */
-        if(tok){if(firstToken===null)firstToken=performance.now()-t0;full+=tok;onToken(full);}}catch(e){}
+  try{
+    while(true){
+      const{done,value}=await reader.read();if(done)break;
+      buf+=dec.decode(value,{stream:true});
+      const lines=buf.split("\n");buf=lines.pop();
+      for(const line of lines){
+        const s=line.trim();if(!s.startsWith("data:"))continue;
+        const data=s.slice(5).trim();if(data==="[DONE]")continue;
+        try{const j=JSON.parse(data);const d=j.choices&&j.choices[0]&&j.choices[0].delta;const tok=d&&typeof d.content==="string"?d.content:""; /* delta.reasoning intentionally ignored */
+          if(tok){if(firstToken===null)firstToken=performance.now()-t0;full+=tok;onToken(full);}}catch(e){}
+      }
     }
-  }
+  }finally{ if(state.streamAbort===ctrl)state.streamAbort=null; }
   return{text:full,firstMs:Math.round(firstToken||0),totalMs:Math.round(performance.now()-t0)};
 }
 async function groqJSON(messages){
@@ -507,6 +539,7 @@ function demoTurn(){
 }
 
 /* ---------- interview flow ---------- */
+function cleanForDisplay(text){return text.replace(/\s*\[Topic:[^\]]*\]\s*$/,"");}
 async function interviewerTurn(candidateAnswer,opts){ opts=opts||{};
   if(state.busy||state.ended)return;
   state.busy=true;hideErr("ivErr");
@@ -520,34 +553,56 @@ async function interviewerTurn(candidateAnswer,opts){ opts=opts||{};
   setStatus("Thinking…","Aria is preparing the next question","thinking");
   const bodyEl=addMsg("ai","",null,null);
   bodyEl.innerHTML='<span class="interim">…</span>';
+  /* Streaming TTS session: sentences are spoken as soon as they complete,
+     while the rest of the reply is still generating. The mic only turns on
+     after the stream ends AND the speech queue has fully drained. */
+  const speechToken=beginSpeechSession();
+  const turn={token:speechToken,bodyEl:bodyEl,partial:"",prevLen:0,speechBuf:"",
+    candidateAnswer:candidateAnswer,opts:opts,aborted:false,completed:false,finalized:false};
+  state.currentTurn=turn;
+  const onPartial=partial=>{
+    turn.partial=partial;
+    bodyEl.textContent=cleanForDisplay(partial);
+    $("transcript").scrollTop=$("transcript").scrollHeight;
+    if(partial.length>turn.prevLen){
+      turn.speechBuf+=partial.slice(turn.prevLen);
+      turn.prevLen=partial.length;
+      const ex=extractSentences(turn.speechBuf,false);
+      turn.speechBuf=ex.rest;
+      if(ex.sentences.length)enqueueSpeech(ex.sentences,speechToken);
+    }
+  };
   try{
     let result;
     if(state.demo){
-      const p=demoTurn();p._onToken=null;
       result=await new Promise(res=>{
+        turn.demoResolve=res;
         const isClose=demoIdx>=DEMO.length;
         const text=isClose?DEMO_CLOSE:DEMO[demoIdx++];
         let shown="";const t0=performance.now();
-        const iv=setInterval(()=>{shown=text.slice(0,shown.length+7);
-          bodyEl.textContent=shown.replace(/\s*\[Topic:[^\]]*\]\s*$/,"");
-          $("transcript").scrollTop=$("transcript").scrollHeight;
-          if(shown.length>=text.length){clearInterval(iv);res({text,firstMs:176,totalMs:Math.round(performance.now()-t0)});}},26);
+        turn.demoIv=setInterval(()=>{shown=text.slice(0,shown.length+7);
+          onPartial(shown);
+          if(shown.length>=text.length){clearInterval(turn.demoIv);res({text,firstMs:176,totalMs:Math.round(performance.now()-t0)});}},26);
       });
     }else{
-      result=await groqStream(state.messages,partial=>{
-        bodyEl.textContent=partial.replace(/\s*\[Topic:[^\]]*\]\s*$/,"");
-        $("transcript").scrollTop=$("transcript").scrollHeight;
-      });
+      result=await groqStream(state.messages,onPartial);
     }
+    if(turn.aborted||state.ended)return; /* interrupt/end already finalized */
+    turn.completed=true;
+    /* flush whatever is left (last sentence + strip the topic tag) */
+    const tail=extractSentences(turn.speechBuf.replace(/\s*\[Topic:[^\]]*\]\s*$/,""),true);
+    turn.speechBuf="";
+    if(tail.sentences.length)enqueueSpeech(tail.sentences,speechToken);
     const m=result.text.match(/\[Topic:\s*([^\]]+)\]/i);
     const topic=m?m[1].trim():null;
-    const clean=result.text.replace(/\s*\[Topic:[^\]]*\]\s*$/,"").trim();
+    const clean=cleanForDisplay(result.text).trim();
     bodyEl.textContent=clean;
-    const lat=result.firstMs+"ms first token · "+result.totalMs+"ms total";
+    const latBase=result.firstMs+"ms first token";
     const head=bodyEl.parentElement.querySelector(".who");
     if(topic){const t=document.createElement("span");t.className="tag";t.textContent=topic;head.appendChild(t);}
-    const l=document.createElement("span");l.className="lat";l.textContent="⚡ "+lat;head.appendChild(l);
-    $("latency").style.display="";$("latencyVal").textContent=lat;
+    const l=document.createElement("span");l.className="lat";head.appendChild(l);
+    state.turnLatEl=l;state.turnLatBase=latBase+" · "+result.totalMs+"ms total";state.turnLatToken=speechToken;
+    updateLatencyBadge();
     state.messages.push({role:"assistant",content:result.text});
     const isClosing=!topic&&state.qAsked>=state.total;
     if(topic||(!isClosing&&state.qAsked<state.total)){
@@ -556,20 +611,52 @@ async function interviewerTurn(candidateAnswer,opts){ opts=opts||{};
       $("progBar").style.width=(state.qAsked/state.total*100)+"%";
     }
     state.transcript.push({who:"interviewer",text:clean,topic:topic||""});
+    turn.finalized=true;
     if(!isClosing)state.lastQuestion=clean;
     state.busy=false;
-    speak(clean,()=>{
+    endSpeechStream(speechToken,()=>{
       if(state.ended)return;
       if(isClosing){finishInterview();}
       else startListening();
     });
   }catch(e){
+    if(turn.aborted||state.ended)return; /* interrupt/end handled it */
     state.busy=false;
-    bodyEl.innerHTML='<span class="interim">Could not get a response.</span>';
-    setStatus("Something went wrong","Fix the issue below, then send your answer again","");
-    showErr("ivErr",(e.message||"Network error — check your connection.")+" Your answer was not lost: press Send to retry.");
-    if(candidateAnswer!==null){state.messages.pop();if(opts.record!==false)state.transcript.pop();}
+    const partialClean=cleanForDisplay(turn.partial||"").trim();
+    if(partialClean){
+      /* Stream died mid-reply but Aria already spoke part of it: keep the
+         partial question, let the speech queue finish, then hand the mic
+         over so the candidate can answer what they heard. */
+      turn.completed=true;turn.finalized=true;
+      bodyEl.textContent=partialClean;
+      state.messages.push({role:"assistant",content:partialClean});
+      state.transcript.push({who:"interviewer",text:partialClean,topic:""});
+      state.lastQuestion=partialClean;
+      if(state.qAsked<state.total){
+        state.qAsked=Math.min(state.qAsked+1,state.total);
+        $("qNow").textContent=state.qAsked;
+        $("progBar").style.width=(state.qAsked/state.total*100)+"%";
+      }
+      endSpeechStream(speechToken,()=>{
+        if(state.ended)return;
+        showErr("ivErr","Connection dropped mid-question — answer what you heard, or type below. ("+(e.message||"network error")+")");
+        startListening();
+      });
+    }else{
+      cancelSpeech();
+      bodyEl.innerHTML='<span class="interim">Could not get a response.</span>';
+      setStatus("Something went wrong","Fix the issue below, then send your answer again","");
+      showErr("ivErr",(e.message||"Network error — check your connection.")+" Your answer was not lost: press Send to retry.");
+      if(candidateAnswer!==null){state.messages.pop();if(opts.record!==false)state.transcript.pop();}
+    }
   }
+}
+function updateLatencyBadge(){
+  if(!state.turnLatEl||state.turnLatToken!==state.speakToken)return;
+  const speech=state.firstSpeechMs!==null?" · "+state.firstSpeechMs+"ms to first speech":"";
+  const lat=state.turnLatBase+speech;
+  state.turnLatEl.textContent="⚡ "+lat;
+  $("latency").style.display="";$("latencyVal").textContent=lat;
 }
 function submitAnswer(text){
   text=(text||"").trim();
@@ -593,22 +680,41 @@ $("endBtn").onclick=()=>{
 };
 
 /* ---------- voice: TTS ---------- */
-const FEMALE_VOICES=/female|aria|jenny|samantha|zira|heera|kalpana|priya|neera|veena|karen|moira|tessa|fiona|serena|catherine|joanna|salli|kimberly|amy|emma|nicole|raveena|aditi/i;
-const MALE_VOICES=/\bmale\b|david|guy|christopher|eric|roger|rishi|prabhat|hemant|ravi|daniel|alex|matthew|justin|joey/i;
+const FEMALE_VOICES=/female|aria|jenny|samantha|zira|heera|kalpana|priya|neera|veena|karen|moira|tessa|fiona|serena|catherine|joanna|salli|kimberly|amy|emma|nicole|raveena|aditi|swara|madhuri|kajal|ananya/i;
+const MALE_VOICES=/\bmale\b|david|guy|christopher|eric|roger|rishi|prabhat|hemant|ravi|daniel|alex|matthew|justin|joey|madhur|arjun/i;
 function voiceLabel(v){
   const tags=[];
   if(FEMALE_VOICES.test(v.name))tags.push("Female");
   else if(MALE_VOICES.test(v.name))tags.push("Male");
   if(/natural|neural/i.test(v.name))tags.push("Natural");
-  const accent={"en-in":"Indian English","en-us":"US English","en-gb":"UK English"}[v.lang.toLowerCase()]||v.lang;
+  const accent={"en-in":"Indian English","en-us":"US English","en-gb":"UK English","hi-in":"Hindi","hi":"Hindi"}[v.lang.toLowerCase()]||v.lang;
   return v.name+(tags.length?" · "+tags.join(" · "):"")+" ("+accent+")";
+}
+function isHindiVoice(v){return !!v&&/^hi/i.test(v.lang);}
+function bestHindiVoice(){
+  const hi=state.voices.filter(isHindiVoice);
+  return hi.find(v=>/natural|neural/i.test(v.name)&&FEMALE_VOICES.test(v.name))
+    ||hi.find(v=>FEMALE_VOICES.test(v.name))||hi[0]||null;
+}
+/* In Hindi/Hinglish mode a Hindi voice (if the device has one) is preferred
+   over a non-Hindi picker choice; otherwise the picked voice reads Hinglish. */
+function effectiveVoice(){
+  if(state.language!=="en"&&!isHindiVoice(state.voice)){
+    const hi=bestHindiVoice();if(hi)return hi;
+  }
+  return state.voice;
 }
 function pickVoice(){
   const sel=$("voiceSelect");
   if(!("speechSynthesis" in window)){state.voice=null;return;}
-  const rank=v=>({"en-in":0,"en-us":1,"en-gb":2}[v.lang.toLowerCase()]??3);
+  const hindiFirst=state.language!=="en";
+  const rank=v=>{
+    const l=v.lang.toLowerCase();
+    if(hindiFirst)return ({"hi-in":0,"hi":0,"en-in":1,"en-us":2,"en-gb":3}[l]??4);
+    return ({"en-in":0,"en-us":1,"en-gb":2,"hi-in":3,"hi":3}[l]??4);
+  };
   const seen=new Set();
-  const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang))
+  const vs=speechSynthesis.getVoices().filter(v=>/^(en|hi)/i.test(v.lang))
     .filter(v=>{const k=v.name+"|"+v.lang;if(seen.has(k))return false;seen.add(k);return true;})
     .sort((a,b)=>rank(a)-rank(b)||a.name.localeCompare(b.name));
   state.voices=vs;
@@ -633,43 +739,182 @@ function applyVoice(){
     localStorage.setItem("intervue_voice",val);
   }else{
     localStorage.removeItem("intervue_voice");
-    const pref=["Google US English","Microsoft Aria","Microsoft Jenny","Samantha","Google UK English Female","Microsoft Zira"];
-    state.voice=state.voices.find(v=>pref.some(p=>v.name.includes(p)))
-      ||state.voices.find(v=>FEMALE_VOICES.test(v.name))||state.voices[0]||null;
+    if(state.language!=="en"&&bestHindiVoice()){state.voice=bestHindiVoice();}
+    else{
+      const pref=["Google US English","Microsoft Aria","Microsoft Jenny","Samantha","Google UK English Female","Microsoft Zira"];
+      state.voice=state.voices.find(v=>/^en/i.test(v.lang)&&pref.some(p=>v.name.includes(p)))
+        ||state.voices.find(v=>/^en/i.test(v.lang)&&FEMALE_VOICES.test(v.name))
+        ||state.voices.find(v=>/^en/i.test(v.lang))||state.voices[0]||null;
+    }
   }
 }
 $("voiceSelect").onchange=applyVoice;
 $("voicePreview").onclick=()=>{
   if(!("speechSynthesis" in window))return;
   speechSynthesis.cancel();
-  const u=new SpeechSynthesisUtterance("Hi, I am Aria, your interviewer. Shall we begin?");
-  if(state.voice)u.voice=state.voice;
+  const line=state.language==="hi"?"नमस्ते, मैं Aria हूँ, आपकी interviewer. क्या हम शुरू करें?"
+    :state.language==="hinglish"?"Hi, main Aria hoon, aapki interviewer. Toh, shuru karein?"
+    :"Hi, I am Aria, your interviewer. Shall we begin?";
+  const u=new SpeechSynthesisUtterance(line);
+  const v=effectiveVoice();if(v){u.voice=v;u.lang=v.lang;}
   u.rate=1.02;u.pitch=1.0;
   speechSynthesis.speak(u);
 };
 if("speechSynthesis" in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice;}
-function speak(text,onDone){
+/* ---------- streaming TTS: sentence-by-sentence speech queue ----------
+   Aria starts speaking the first complete sentence while the rest of the
+   reply is still streaming in. The mic turns on only after the stream has
+   ended AND every queued sentence has been spoken (ttsOnDrained). */
+const ABBREV=new Set(["mr","mrs","dr","prof","sr","jr","vs","etc","approx","dept","est","fig","no","st","mt","e.g","i.e","u.s","u.k","u.s.a"]);
+function extractSentences(buf,flush){
+  const sentences=[];let start=0;
+  /* never speak the topic tag, even while it is still streaming in */
+  const tagAt=buf.indexOf("[Topic");
+  const limit=tagAt===-1?buf.length:tagAt;
+  for(let i=0;i<limit;i++){
+    const ch=buf[i];
+    if(ch!=="."&&ch!=="?"&&ch!=="!"&&ch!=="।")continue;
+    if(ch==="."){
+      const prev=buf[i-1]||"",next=buf[i+1]||"";
+      if(/\d/.test(prev)&&/\d/.test(next))continue;            /* decimal: 3.5 */
+      if(next===".")continue;                                  /* ellipsis: wait for last dot */
+      const word=(buf.slice(start,i).match(/([A-Za-z]+(?:\.[A-Za-z]+)*)$/)||[])[1]||"";
+      if(ABBREV.has(word.toLowerCase()))continue;               /* Mr. Dr. e.g. U.S. */
+      if(/^[A-Z]$/.test(word))continue;                        /* initial: A. Kumar */
+    }
+    let end=i+1;
+    while(end<limit&&/["'”’)\]]/.test(buf[end]))end++;         /* closing quotes/brackets */
+    if(end>=limit){
+      if(!flush&&tagAt===-1)break;                             /* wait: more may follow */
+    }else if(!/\s/.test(buf[end])){
+      continue;                                                /* e.g. file.js, end.Start */
+    }else if(!flush&&tagAt===-1&&!/\S/.test(buf.slice(end,limit))){
+      break;                                                   /* only spaces so far: wait */
+    }
+    const sentence=buf.slice(start,end).trim();
+    const alnum=sentence.replace(/[^A-Za-z0-9\u0900-\u097F]/g,"").length;
+    if(alnum<2||(!/\s/.test(sentence)&&alnum<=3))continue;     /* fragment (Ms. / Hi.): merge onward */
+    sentences.push(sentence);
+    start=end;
+    while(start<limit&&/\s/.test(buf[start]))start++;
+    i=start-1;
+  }
+  let rest=buf.slice(start);
+  if(flush){
+    rest=rest.replace(/\s*\[Topic:[^\]]*\]\s*$/,"").trim();
+    if(rest)sentences.push(rest);
+    rest="";
+  }
+  return{sentences:sentences,rest:rest};
+}
+function beginSpeechSession(){
+  cancelSpeech();
   const token=++state.speakToken;
-  const fin=()=>{ if(token!==state.speakToken)return; state.speaking=false;
-    $("interruptBtn").style.display="none"; onDone&&onDone(); };
-  if(!$("voiceToggle").checked||!("speechSynthesis" in window)){fin();return;}
-  speechSynthesis.cancel();
-  const u=new SpeechSynthesisUtterance(text);
-  if(state.voice)u.voice=state.voice;
-  u.rate=1.02;u.pitch=1.0;
-  state.speaking=true;
+  state.ttsQueue=[];state.ttsActive=false;state.ttsStreamOpen=true;state.ttsOnDrained=null;
+  state.speechT0=performance.now();state.firstSpeechMs=null;
+  return token;
+}
+function enqueueSpeech(sentences,token){
+  if(token!==state.speakToken)return;
+  if(!$("voiceToggle").checked||!("speechSynthesis" in window))return; /* TTS off: old behaviour */
+  sentences.forEach(s=>{const t=s.trim();if(t)state.ttsQueue.push(t);});
+  pumpSpeech(token);
+}
+function pumpSpeech(token){
+  if(token!==state.speakToken||state.ttsActive)return;
+  const next=state.ttsQueue.shift();
+  if(next===undefined){maybeDrainSpeech(token);return;}
+  state.ttsActive=true;state.speaking=true;
   $("interruptBtn").style.display="block";
   setStatus("Aria is speaking…","Listen — your mic turns on automatically when she finishes","speaking");
-  u.onend=fin;u.onerror=fin;
+  const u=new SpeechSynthesisUtterance(next);
+  const v=effectiveVoice();if(v){u.voice=v;u.lang=v.lang;}
+  else u.lang=state.language==="en"?"en-IN":"hi-IN";
+  u.rate=1.02;u.pitch=1.0;
+  let advanced=false;
+  const advance=()=>{
+    if(advanced)return;advanced=true;
+    if(token!==state.speakToken)return;
+    state.ttsActive=false;
+    pumpSpeech(token);
+  };
+  u.onstart=()=>{
+    if(token===state.speakToken&&state.firstSpeechMs===null){
+      state.firstSpeechMs=Math.round(performance.now()-state.speechT0);
+      updateLatencyBadge();
+    }
+  };
+  u.onend=advance;u.onerror=advance;
   speechSynthesis.speak(u);
-  setTimeout(fin,Math.max(6000,text.length*95));
+  /* safety net if onend never fires (some browsers drop it) */
+  setTimeout(advance,Math.max(9000,next.length*130));
 }
-function stopSpeaking(){
-  state.speakToken++;state.speaking=false;
+function maybeDrainSpeech(token){
+  if(token!==state.speakToken)return;
+  if(state.ttsStreamOpen||state.ttsActive||state.ttsQueue.length)return;
+  state.speaking=false;
+  $("interruptBtn").style.display="none";
+  const cb=state.ttsOnDrained;state.ttsOnDrained=null;
+  if(cb)cb();
+}
+function endSpeechStream(token,onDrained){
+  if(token!==state.speakToken)return;
+  state.ttsStreamOpen=false;state.ttsOnDrained=onDrained||null;
+  maybeDrainSpeech(token);
+}
+function cancelSpeech(){
+  state.speakToken++;
+  state.ttsQueue=[];state.ttsActive=false;state.ttsStreamOpen=false;state.ttsOnDrained=null;
+  state.speaking=false;
   $("interruptBtn").style.display="none";
   if("speechSynthesis" in window)speechSynthesis.cancel();
 }
-$("interruptBtn").onclick=()=>{ stopSpeaking(); startListening(); };
+function speak(text,onDone){
+  const token=beginSpeechSession();
+  enqueueSpeech(extractSentences(text,true).sentences,token);
+  endSpeechStream(token,onDone);
+}
+function stopSpeaking(){cancelSpeech();}
+$("voiceToggle").onchange=()=>{
+  if($("voiceToggle").checked)return;
+  /* turned off mid-speech: stop talking; if the stream already ended,
+     hand over to the mic straight away, else drain when it ends */
+  const token=state.speakToken,cb=state.ttsOnDrained,streamOpen=state.ttsStreamOpen;
+  state.ttsQueue=[];state.ttsActive=false;state.speaking=false;
+  $("interruptBtn").style.display="none";
+  if("speechSynthesis" in window)speechSynthesis.cancel();
+  if(!streamOpen&&cb){state.ttsOnDrained=null;cb();}
+};
+$("interruptBtn").onclick=()=>{
+  const turn=state.currentTurn;
+  if(state.busy&&turn&&!turn.completed){
+    /* Aria is speaking while the rest still streams: clear the speech
+       queue, abort the stream, keep what was already said as the question,
+       and hand the mic over. */
+    turn.aborted=true;
+    if(turn.demoIv)clearInterval(turn.demoIv);
+    if(turn.demoResolve)turn.demoResolve({text:turn.partial||"",firstMs:0,totalMs:0});
+    if(state.streamAbort){try{state.streamAbort.abort();}catch(e){}state.streamAbort=null;}
+    cancelSpeech();
+    state.busy=false;
+    const partialClean=cleanForDisplay(turn.partial||"").trim();
+    if(partialClean&&!turn.finalized){
+      turn.finalized=true;
+      turn.bodyEl.textContent=partialClean;
+      state.messages.push({role:"assistant",content:partialClean});
+      state.transcript.push({who:"interviewer",text:partialClean,topic:""});
+      state.lastQuestion=partialClean;
+      if(state.qAsked<state.total){
+        state.qAsked=Math.min(state.qAsked+1,state.total);
+        $("qNow").textContent=state.qAsked;
+        $("progBar").style.width=(state.qAsked/state.total*100)+"%";
+      }
+    }
+    startListening();
+  }else{
+    stopSpeaking();startListening();
+  }
+};
 
 /* ---------- voice: recognition (hands-free) ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -698,12 +943,16 @@ function handleSilence(){
   state.silenceCount++;
   if(state.silenceCount>=2){
     state.silenceCount=0;
-    speak("No problem at all. Let us move to the next question.",()=>{
+    speak(state.language==="hi"?"कोई बात नहीं। अगले सवाल पर चलते हैं।"
+      :state.language==="hinglish"?"Koi baat nahi. Agle question par chalte hain."
+      :"No problem at all. Let us move to the next question.",()=>{
       if(state.ended)return;
       interviewerTurn("(The candidate did not answer this question after two prompts. Do not dwell on it — ask your next planned question, counting the skipped one in your total.)",{record:false});
     });
   }else{
-    speak("Take your time. Let me repeat the question. "+state.lastQuestion,()=>{
+    speak((state.language==="hi"?"आराम से सोचिए। मैं सवाल दोबारा पूछती हूँ। "
+      :state.language==="hinglish"?"Aaram se sochiye. Main question dobara puchti hoon. "
+      :"Take your time. Let me repeat the question. ")+state.lastQuestion,()=>{
       if(!state.ended)startListening();
     });
   }
@@ -717,7 +966,7 @@ function startListening(){
   }
   hideErr("ivErr");
   const rec=new SR();state.recognition=rec;
-  rec.lang="en-IN";rec.interimResults=true;rec.continuous=true;
+  rec.lang=state.language==="en"?"en-IN":"hi-IN";rec.interimResults=true;rec.continuous=true;
   state.finalText="";state.listening=true;state.recErrors=0;
   setStatus("Listening — speak now","Answer out loud. Pause for 2 seconds when you are done and it sends itself.","listening");
   state.interimEl=addMsg("me","");
@@ -773,6 +1022,11 @@ function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;","
 async function finishInterview(){
   if(state.ended)return;state.ended=true;
   clearInterval(state.timerInt);stopSpeaking();stopListening();
+  if(state.currentTurn){state.currentTurn.aborted=true;
+    if(state.currentTurn.demoIv)clearInterval(state.currentTurn.demoIv);
+    if(state.currentTurn.demoResolve)state.currentTurn.demoResolve({text:"",firstMs:0,totalMs:0});}
+  if(state.streamAbort){try{state.streamAbort.abort();}catch(e){}state.streamAbort=null;}
+  state.busy=false;
   show("report");$("reportLoading").style.display="";$("reportBody").style.display="none";
   const mins=Math.max(1,Math.round((Date.now()-state.startedAt)/60000));
   try{
@@ -790,6 +1044,7 @@ async function generateReport(){
   const prompt=`You are an expert interview evaluator. Below is the full transcript of a ${state.role} interview (${state.difficulty} difficulty)${state.name?" with candidate "+state.name:""}.
 
 Score STRICTLY from this transcript only. Never claim the candidate said, knew, or did anything that is not in the transcript. If an answer was short, vague, or missing, score it low and say so. Quote or paraphrase actual answers in your feedback.
+Write the entire report in English, even if the interview was conducted in Hindi or Hinglish — translate any quoted or summarised answers into English.
 
 Return ONLY valid JSON with exactly this shape:
 {

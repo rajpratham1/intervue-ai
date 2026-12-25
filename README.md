@@ -15,8 +15,11 @@ resume-based opening questions and a correct infographic report.
 ## Features, mapped to the assignment criteria
 
 - **No lag / fast responses** — Groq streaming (SSE): tokens render the
-  moment they arrive, and a live **latency badge** (first-token ms + total
-  ms) is shown on every interviewer turn. GPT-OSS 20B is available for
+  moment they arrive, and Aria **starts speaking the first complete
+  sentence while the rest of the reply is still generating**
+  (sentence-by-sentence streaming TTS), so perceived latency is close to
+  zero. A live **latency badge** (first-token ms, time-to-first-speech ms
+  + total ms) is shown on every interviewer turn. GPT-OSS 20B is available for
   maximum speed (~1000 tok/s); GPT-OSS 120B (default, ~500 tok/s) gives the
   deepest follow-ups. Both run with `reasoning_effort: "low"` so the first
   token arrives fast and no reasoning leaks into the spoken reply.
@@ -39,8 +42,18 @@ resume-based opening questions and a correct infographic report.
   question once, then moves on. A small Interrupt button appears while she
   is speaking if you want to answer early, and typing always works as a
   fallback. You can also **choose the interviewer's
-  voice** from the setup card (your browser's English voices, with a
-  Preview button); the choice is saved on your device.
+  voice** from the setup card (your browser's English and Hindi voices,
+  with a Preview button); the choice is saved on your device. Pressing
+  **Interrupt** while Aria is speaking clears her speech queue, aborts the
+  still-streaming reply, and turns your mic on immediately.
+- **English / Hinglish / Hindi interviews** — pick the interview language
+  in the setup card. In **Hinglish** mode Aria asks in Roman-script Hindi
+  mixed with English technical terms ("Toh, aapne payment flow kaise handle
+  kiya tha?"); in **Hindi** mode she asks in Devanagari Hindi. You may
+  answer in Hindi, Hinglish or English in any mode — recognition switches
+  to `hi-IN` for Hindi/Hinglish, and a Hindi text-to-speech voice is
+  preferred automatically when your device has one. The final report is
+  always written in English. Your language choice is saved on your device.
 - **Correct infographic report** — the full transcript is scored by the
   model into strict JSON (with retry), instructed to score *only* what was
   actually said and to cite evidence. Rendered as an animated score ring,
@@ -48,7 +61,8 @@ resume-based opening questions and a correct infographic report.
   confidence, relevance), strengths, improvements, and a per-question
   breakdown. Printable / saveable as PDF.
 - **Configurable** — role (MERN / Full-Stack, Frontend, Backend, DSA, HR),
-  difficulty (Easy / Medium / Hard), and question count (6 / 8 / 10).
+  difficulty (Easy / Medium / Hard), question count (6 / 8 / 10), interview
+  language (English / Hinglish / Hindi), model, and interviewer voice.
 - **Two ways to start** — "Start live interview" from the setup card, or
   "Start interview with my resume" from the resume card (separated by an OR
   divider); both start the same interview with the chosen settings.
