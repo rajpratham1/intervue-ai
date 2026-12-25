@@ -15,18 +15,33 @@
 body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
 .bg{position:fixed;inset:0;z-index:-1;background:radial-gradient(900px 500px at 15% -10%,rgba(124,92,255,.35),transparent 60%),radial-gradient(800px 500px at 90% 110%,rgba(34,211,238,.22),transparent 60%),radial-gradient(600px 400px at 80% 0%,rgba(52,211,153,.12),transparent 60%),#070812}
 .wrap{max-width:1180px;margin:0 auto;padding:28px 20px 60px}
-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:26px}
+header{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:26px}
+.head-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.guide-btn{display:inline-flex;align-items:center;gap:7px;text-decoration:none;font-size:13px;font-weight:800;color:#fff;background:linear-gradient(90deg,var(--violet),#5b8cff);padding:10px 16px;border-radius:999px;box-shadow:0 10px 26px rgba(124,92,255,.4);transition:transform .2s,box-shadow .2s}
+.guide-btn:hover{transform:translateY(-2px);box-shadow:0 14px 32px rgba(124,92,255,.55)}
+.guide-btn:active{transform:scale(.97)}
 .logo{font-weight:900;font-size:24px;letter-spacing:-.5px;display:flex;align-items:center;gap:11px}.logo img{width:38px;height:38px;border-radius:11px}.logo span{background:linear-gradient(90deg,var(--violet),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
 .pill{font-size:12px;color:var(--muted);border:1px solid var(--border);padding:7px 13px;border-radius:999px;background:var(--card)}
 .screen{display:none;animation:fade .45s ease}.screen.active{display:block}
 @keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .hero{text-align:center;padding:26px 0 8px}
 .hero h1{font-size:clamp(36px,6vw,62px);line-height:1.05;letter-spacing:-1.5px;font-weight:900}
-.hero h1 em{font-style:normal;background:linear-gradient(90deg,var(--violet),var(--cyan),var(--green));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero h1 em{font-style:normal;background:linear-gradient(90deg,var(--violet),var(--cyan),var(--green),var(--violet));background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:gradmove 7s ease infinite}
+@keyframes gradmove{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
 .hero p{color:var(--muted);max-width:640px;margin:16px auto 0;font-size:16.5px;line-height:1.6}
-.grid{display:grid;grid-template-columns:1.15fr .85fr;gap:20px;margin-top:34px}
-@media(max-width:860px){.grid{grid-template-columns:1fr}}
-.card{background:var(--card);border:1px solid var(--border);border-radius:22px;padding:26px;backdrop-filter:blur(14px);box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.grid{display:grid;grid-template-columns:1.12fr auto .88fr;gap:18px;margin-top:34px;align-items:stretch}
+.or-divider{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+.or-divider::before,.or-divider::after{content:"";flex:1;width:1px;background:linear-gradient(180deg,transparent,rgba(255,255,255,.28),transparent)}
+.or-badge{flex:none;width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px;letter-spacing:1px;color:#fff;background:linear-gradient(135deg,var(--violet),var(--cyan));box-shadow:0 10px 28px rgba(124,92,255,.45);animation:orbadge 3s ease-in-out infinite}
+@keyframes orbadge{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+@media(max-width:900px){.grid{grid-template-columns:1fr}
+.or-divider{flex-direction:row;padding:2px 6px}
+.or-divider::before,.or-divider::after{flex:1;height:1px;width:auto;background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent)}}
+.card{background:var(--card);border:1px solid var(--border);border-radius:22px;padding:26px;backdrop-filter:blur(14px);box-shadow:0 24px 60px rgba(0,0,0,.35);animation:rise .6s ease both}
+.grid .card:nth-child(3){animation-delay:.12s}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.setup-card{transition:transform .25s ease,border-color .25s ease}
+.setup-card:hover{transform:translateY(-3px);border-color:rgba(124,92,255,.45)}
 .card h2{font-size:17px;margin-bottom:18px}
 label{display:block;font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin:16px 0 8px}
 label:first-of-type{margin-top:0}
@@ -47,9 +62,15 @@ textarea{resize:vertical;min-height:74px}
 .btn-ghost{background:transparent;border:1px solid var(--border);color:var(--text);margin-top:12px}
 .btn-ghost:hover{border-color:var(--cyan)}
 .btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
+.btn:active{transform:scale(.985)}
+.btn:focus-visible,.mic:focus-visible,.send:focus-visible,.endbtn:focus-visible,.guide-btn:focus-visible{outline:3px solid rgba(34,211,238,.65);outline-offset:2px}
+.btn-resume{background:linear-gradient(90deg,#0891b2,var(--cyan));color:#04222b;box-shadow:0 14px 34px rgba(34,211,238,.35);margin-top:18px}
+.btn-resume:hover{transform:translateY(-2px);box-shadow:0 18px 40px rgba(34,211,238,.45)}
 .feats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:20px}
 @media(max-width:860px){.feats{grid-template-columns:1fr 1fr}}
-.feat{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:18px}
+.feat{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:18px;animation:rise .6s ease both;transition:transform .25s ease,border-color .25s ease}
+.feat:hover{transform:translateY(-4px);border-color:rgba(34,211,238,.45)}
+.feat:nth-child(2){animation-delay:.08s}.feat:nth-child(3){animation-delay:.16s}.feat:nth-child(4){animation-delay:.24s}
 .feat .ic{font-size:22px;margin-bottom:9px}.feat b{font-size:14px;display:block;margin-bottom:5px}.feat p{font-size:12.5px;color:var(--muted);line-height:1.55}
 .err{display:none;margin-top:14px;background:rgba(251,113,133,.1);border:1px solid rgba(251,113,133,.4);color:#fecdd3;border-radius:12px;padding:12px 15px;font-size:13.5px;line-height:1.5}
 /* interview */
@@ -135,6 +156,40 @@ ul.grow li::before{content:"↗";position:absolute;left:2px;color:var(--amber);f
 .spinner{width:64px;height:64px;margin:0 auto 22px;border-radius:50%;border:5px solid rgba(255,255,255,.12);border-top-color:var(--cyan);animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:44px;line-height:1.7}
+/* ---------- responsive: phones, tablets, large screens ---------- */
+@media(min-width:1500px){.wrap{max-width:1280px}}
+@media(max-width:900px){.transcript{height:min(52vh,460px)}}
+@media(max-width:640px){
+  .wrap{padding:18px 14px 44px}
+  header{justify-content:center;text-align:center}
+  .head-right{justify-content:center}
+  .pill{display:none}
+  .hero{padding:14px 0 2px}.hero p{font-size:15px}
+  .card{padding:20px 17px;border-radius:19px}
+  .row{grid-template-columns:1fr}
+  input[type=text],select,textarea{font-size:16px} /* stops iOS auto-zoom */
+  .feats{grid-template-columns:1fr 1fr;gap:11px}
+  .feat{padding:15px}
+  .stage{padding:26px 16px}
+  .orb-wrap{width:156px;height:156px}
+  .controls{flex-direction:column}
+  .mic{min-height:58px;font-size:16px;width:100%}
+  .endbtn{width:100%;padding:14px}
+  .msg{max-width:95%;font-size:14.5px;padding:12px 14px}
+  .answerbox{flex-direction:column}
+  .send{min-height:52px;width:100%}
+  .rep-actions{flex-direction:column}
+  .rep-actions .btn{min-width:0;width:100%}
+  .score-ring{width:200px;height:200px}
+  .score-ring svg{width:200px;height:200px}
+  .qcard .qh{flex-direction:column;gap:8px}
+  .toggle{font-size:13.5px;padding:6px 0}
+  .toggle input{width:20px;height:20px}
+}
+@media(max-width:400px){.feats{grid-template-columns:1fr}.logo{font-size:21px}.or-badge{width:46px;height:46px}}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important;scroll-behavior:auto!important}
+}
 @media print{body{background:#fff;color:#111}.bg,header,.rep-actions,footer{display:none!important}.card{background:#fff;border-color:#ddd;box-shadow:none}.reco,.qcard p,ul.clean li{color:#333}.qcard p b{color:#111}}
 </style>
 </head>
@@ -143,7 +198,7 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:44px;lin
 <div class="wrap">
 <header>
   <div class="logo"><img src="logo.svg" alt="Intervue AI logo">Intervue<span>AI</span></div>
-  <div class="pill">⚡ Powered by Groq · Voice-first · Resume-aware</div>
+  <div class="head-right"><div class="pill">⚡ Powered by Groq · Voice-first · Resume-aware</div><a class="guide-btn" href="Intervue-AI-Guide.pdf" download>📘 Download Guide (PDF)</a></div>
 </header>
 
 <!-- SETUP -->
@@ -153,7 +208,7 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:44px;lin
     <p>A live voice interview that reads your resume, asks deep follow-ups based on what you actually say, responds in milliseconds — and ends with an honest, infographic-style report.</p>
   </div>
   <div class="grid">
-    <div class="card">
+    <div class="card setup-card">
       <h2>🎙️ Interview setup</h2>
       <div class="row">
         <div>
@@ -191,7 +246,8 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:44px;lin
       <button class="btn btn-primary" id="startBtn">Start live interview →</button>
       <button class="btn btn-ghost" id="demoBtn">Try the demo interview (mock)</button>
     </div>
-    <div class="card">
+    <div class="or-divider" aria-hidden="true"><div class="or-badge">OR</div></div>
+    <div class="card setup-card">
       <h2>📄 Your resume <span style="color:var(--cyan);font-size:12px;font-weight:800">BONUS</span></h2>
       <div class="drop" id="drop">
         <b>Drop your resume PDF here</b>
@@ -202,6 +258,8 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:44px;lin
       <label>…or paste resume text</label>
       <textarea id="resumeText" placeholder="Paste your resume text here if you don't have a PDF handy"></textarea>
       <div class="hint">Parsed locally in your browser with pdf.js. Nothing is uploaded anywhere except the text sent to Groq as interview context.</div>
+      <button class="btn btn-resume" id="startBtn2">Start interview with my resume →</button>
+      <div class="hint" style="text-align:center">Uses the role, difficulty &amp; question settings from the setup card.</div>
     </div>
   </div>
   <div class="feats">
@@ -255,7 +313,7 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:44px;lin
   <div id="reportBody" style="display:none"></div>
 </section>
 
-<footer>Intervue AI · Built for the WorkMate Shield Round 2 assignment · Best in Chrome (voice recognition)</footer>
+<footer>Intervue AI · Built for the WorkMate Shield Round 2 assignment · Best in Chrome (voice recognition)<br><a href="Intervue-AI-Guide.pdf" download style="color:var(--cyan);font-weight:700">📘 Download the user guide (English + हिंदी PDF)</a></footer>
 </div>
 <script>
 "use strict";
@@ -298,6 +356,7 @@ function hideErr(id){$(id).style.display="none";}
 function show(screen){document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));$(screen).classList.add("active");window.scrollTo({top:0,behavior:"smooth"});}
 
 $("startBtn").onclick=()=>{hideErr("setupErr");begin(false);};
+$("startBtn2").onclick=()=>{hideErr("setupErr");begin(false);};
 $("demoBtn").onclick=()=>begin(true);
 
 function systemPrompt(){

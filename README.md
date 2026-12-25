@@ -43,6 +43,15 @@ resume-based opening questions and a correct infographic report.
   breakdown. Printable / saveable as PDF.
 - **Configurable** — role (MERN / Full-Stack, Frontend, Backend, DSA, HR),
   difficulty (Easy / Medium / Hard), and question count (6 / 8 / 10).
+- **Two ways to start** — "Start live interview" from the setup card, or
+  "Start interview with my resume" from the resume card (separated by an OR
+  divider); both start the same interview with the chosen settings.
+- **Responsive + animated** — comfortable on phones (360px), tablets,
+  laptops and large screens; smooth transform/opacity animations that
+  respect `prefers-reduced-motion`.
+- **Downloadable user guide** — [`Intervue-AI-Guide.pdf`](Intervue-AI-Guide.pdf),
+  an easy English + हिंदी (Devanagari) guide to the whole platform, linked
+  from the site header and footer ("Download Guide (PDF)").
 - **Demo mode** — a scripted 3-question interview with a sample report, so
   the full flow can be seen even without the backend.
 
@@ -112,6 +121,8 @@ endpoint, which forwards requests to Groq with the server-side
 ```
 .
 ├── index.html       # Entire frontend: setup, voice interview, report
+├── Intervue-AI-Guide.pdf  # User guide (English + हिंदी), downloadable from the site
+├── logo.svg         # Logo + favicon
 ├── api/
 │   └── chat.js      # Vercel serverless proxy → Groq (key from env var)
 ├── vercel.json      # Function config (60s max duration for streaming)
