@@ -12,14 +12,16 @@
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 
 // Only the models the UI offers may be used through this endpoint.
+// Groq retired the Llama 3.3 70B / 3.1 8B models from free/developer plans
+// (Aug 2026); the current production models are the GPT-OSS pair.
 const ALLOWED_MODELS = new Set([
-  "llama-3.3-70b-versatile",
-  "llama-3.1-8b-instant",
+  "openai/gpt-oss-120b", // default: deepest follow-ups (~500 tok/s)
+  "openai/gpt-oss-20b", // fastest option (~1000 tok/s)
 ]);
 
 const MAX_MESSAGES = 60; // interview + report comfortably fits
 const MAX_MESSAGE_CHARS = 20000; // resume + transcript headroom
-const MAX_TOKENS_CAP = 3000;
+const MAX_TOKENS_CAP = 4500; // headroom: reasoning tokens count too
 
 function sendJson(res, status, obj) {
   res.statusCode = status;
@@ -96,6 +98,9 @@ module.exports = async function handler(req, res) {
     temperature,
     max_tokens: maxTokens,
     stream,
+    // GPT-OSS are reasoning models: keep reasoning minimal so first-token
+    // latency stays low and reasoning never leaks into the spoken reply.
+    reasoning_effort: "low",
   };
   // Report generation asks Groq for strict JSON; pass that through.
   if (
