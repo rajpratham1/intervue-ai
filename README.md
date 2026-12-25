@@ -31,10 +31,14 @@ resume-based opening questions and a correct infographic report.
 - **Bonus: resume-aware** — upload a resume PDF (parsed locally in the
   browser with pdf.js) or paste the text. The **first two questions are
   explicitly about named projects/skills from the resume**.
-- **Real voice** — spoken questions (text-to-speech), live interim
-  transcript while you speak, auto-send when you pause, and barge-in: tap
-  the mic while the interviewer is talking and it stops to listen. Typing
-  always works as a fallback. You can also **choose the interviewer's
+- **Fully hands-free voice** — no buttons to tap during the interview.
+  Aria speaks the question, the mic then turns on by itself ("Listening —
+  speak now", green orb, live interim transcript), and your answer sends
+  itself after a 2-second pause. Aria thinks (amber orb), asks the next
+  question, and the loop continues. If you stay silent, she repeats the
+  question once, then moves on. A small Interrupt button appears while she
+  is speaking if you want to answer early, and typing always works as a
+  fallback. You can also **choose the interviewer's
   voice** from the setup card (your browser's English voices, with a
   Preview button); the choice is saved on your device.
 - **Correct infographic report** — the full transcript is scored by the
@@ -89,7 +93,8 @@ voice-recognition support):
 1. (Bonus) Drop your **resume PDF** — the first two questions will be based
    on it.
 2. Pick role, difficulty, and question count → **Start live interview**.
-3. Answer by voice (tap the mic; it auto-sends when you stop speaking) or
+3. Answer by voice, hands-free: the mic turns on by itself after each
+   question and your answer auto-sends when you pause — or
    type. You can barge in while the interviewer is speaking.
 4. After the last question (or **End interview**), the infographic report
    is generated.
