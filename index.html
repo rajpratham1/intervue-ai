@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Intervue AI — Live AI Interviewer</title>
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="apple-touch-icon" href="logo.svg">
@@ -12,9 +12,10 @@
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 :root{--bg:#070812;--card:rgba(255,255,255,.055);--border:rgba(255,255,255,.11);--text:#f2f3ff;--muted:#9aa0c3;--violet:#7c5cff;--cyan:#22d3ee;--green:#34d399;--amber:#fbbf24;--red:#fb7185}
-body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+html,body{overflow-x:hidden;max-width:100%}
+body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;min-height:100dvh;-webkit-tap-highlight-color:transparent}
 .bg{position:fixed;inset:0;z-index:-1;background:radial-gradient(900px 500px at 15% -10%,rgba(124,92,255,.35),transparent 60%),radial-gradient(800px 500px at 90% 110%,rgba(34,211,238,.22),transparent 60%),radial-gradient(600px 400px at 80% 0%,rgba(52,211,153,.12),transparent 60%),#070812}
-.wrap{max-width:1180px;margin:0 auto;padding:28px 20px 60px}
+.wrap{max-width:1180px;margin:0 auto;padding:28px max(20px,env(safe-area-inset-right)) calc(60px + env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
 header{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:26px}
 .head-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .guide-btn{display:inline-flex;align-items:center;gap:7px;text-decoration:none;font-size:13px;font-weight:800;color:#fff;background:linear-gradient(90deg,var(--violet),#5b8cff);padding:10px 16px;border-radius:999px;box-shadow:0 10px 26px rgba(124,92,255,.4);transition:transform .2s,box-shadow .2s}
@@ -115,9 +116,9 @@ textarea{resize:vertical;min-height:74px}
 @keyframes micpulse{0%,100%{box-shadow:0 0 0 0 rgba(251,113,133,.5)}50%{box-shadow:0 0 0 12px rgba(251,113,133,0)}}
 .endbtn{background:transparent;border:1px solid rgba(251,113,133,.5);color:#fda4af;font:inherit;font-weight:700;border-radius:15px;padding:16px 20px;cursor:pointer}
 .endbtn:hover{background:rgba(251,113,133,.12)}
-.transcript{height:520px;overflow-y:auto;padding-right:6px;scroll-behavior:smooth}
+.transcript{height:520px;overflow-y:auto;padding-right:6px;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .transcript::-webkit-scrollbar{width:6px}.transcript::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:99px}
-.msg{max-width:86%;padding:14px 17px;border-radius:18px;margin-bottom:14px;line-height:1.65;font-size:15px;animation:fade .35s ease;white-space:pre-wrap;word-wrap:break-word}
+.msg{max-width:86%;padding:14px 17px;border-radius:18px;margin-bottom:14px;line-height:1.65;font-size:15px;animation:fade .35s ease;white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere}
 .msg.ai{background:rgba(124,92,255,.13);border:1px solid rgba(124,92,255,.32);border-bottom-left-radius:6px}
 .msg.me{background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.3);border-bottom-right-radius:6px;margin-left:auto}
 .msg .who{font-size:11px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;margin-bottom:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -166,9 +167,15 @@ ul.grow li::before{content:"↗";position:absolute;left:2px;color:var(--amber);f
 .spinner{width:64px;height:64px;margin:0 auto 22px;border-radius:50%;border:5px solid rgba(255,255,255,.12);border-top-color:var(--cyan);animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:44px;line-height:1.7}
+.mode-banner{display:none;margin-top:16px;background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.45);color:#fde68a;border-radius:14px;padding:14px 16px;font-size:13.5px;line-height:1.6}
+.mode-banner b{color:#fff}
+.tap-speak{display:block;width:100%;margin-top:12px;border:none;cursor:pointer;font:inherit;font-weight:800;font-size:15px;border-radius:13px;padding:15px 18px;min-height:52px;color:#fff;background:linear-gradient(90deg,#059669,var(--green));touch-action:manipulation}
+.tap-speak:active{transform:scale(.985)}
+button,select,input,textarea,.drop{touch-action:manipulation}
+img{max-width:100%}
 /* ---------- responsive: phones, tablets, large screens ---------- */
 @media(min-width:1500px){.wrap{max-width:1280px}}
-@media(max-width:900px){.transcript{height:min(52vh,460px)}}
+@media(max-width:900px){.transcript{height:min(46dvh,460px)}}
 @media(max-width:640px){
   .wrap{padding:18px 14px 44px}
   header{justify-content:center;text-align:center}
@@ -193,8 +200,20 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:44px;lin
   .score-ring{width:200px;height:200px}
   .score-ring svg{width:200px;height:200px}
   .qcard .qh{flex-direction:column;gap:8px}
-  .toggle{font-size:13.5px;padding:6px 0}
-  .toggle input{width:20px;height:20px}
+  .toggle{font-size:13.5px;padding:10px 0;min-height:48px}
+  .toggle input{width:22px;height:22px;flex:none}
+  .wrap{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right));padding-bottom:calc(44px + env(safe-area-inset-bottom))}
+  .btn{min-height:56px}
+  .guide-btn{min-height:48px;padding:12px 18px}
+  .drop{padding:26px 16px;min-height:96px}
+  select,input[type=text]{min-height:52px}
+  .interruptbtn{width:100%;min-height:54px;padding:15px 18px}
+  .endbtn{min-height:54px}
+  .transcript{height:min(40dvh,360px)}
+  .answerbox{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));z-index:5;background:rgba(13,13,32,.92);backdrop-filter:blur(10px);border-radius:16px;padding:8px}
+  .answerbox textarea{min-height:56px}
+  .status{font-size:16px}
+  .stat{padding:9px 11px}
 }
 @media(max-width:400px){.feats{grid-template-columns:1fr}.logo{font-size:21px}.or-badge{width:46px;height:46px}}
 @media(prefers-reduced-motion:reduce){
@@ -273,16 +292,17 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:44px;lin
       <div class="err" id="setupErr"></div>
       <div style="height:20px"></div>
       <button class="btn btn-primary" id="startBtn">Start live interview →</button>
+      <div class="hint" id="deviceHint" style="text-align:center"></div>
       <button class="btn btn-ghost" id="demoBtn">Try the demo interview (mock)</button>
     </div>
     <div class="or-divider" aria-hidden="true"><div class="or-badge">OR</div></div>
     <div class="card setup-card">
       <h2>📄 Your resume <span style="color:var(--cyan);font-size:12px;font-weight:800">BONUS</span></h2>
       <div class="drop" id="drop">
-        <b>Drop your resume PDF here</b>
-        <span>or click to browse — the first two questions will be based on it</span>
+        <b>Tap / drop your resume PDF here</b>
+        <span>or tap to choose from Files — the first two questions will be based on it</span>
       </div>
-      <input type="file" id="resumeFile" accept="application/pdf" hidden>
+      <input type="file" id="resumeFile" accept="application/pdf,.pdf" hidden>
       <div class="resume-ok" id="resumeOk"></div>
       <label>…or paste resume text</label>
       <textarea id="resumeText" placeholder="Paste your resume text here if you don't have a PDF handy"></textarea>
@@ -322,6 +342,7 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:44px;lin
     <div class="card">
       <h2>💬 Live transcript</h2>
       <div class="transcript" id="transcript"></div>
+      <div class="mode-banner" id="modeBanner"></div>
       <div class="answerbox">
         <textarea id="answerText" placeholder="Hands-free: just speak when Aria finishes. Or type here… (Enter to send)"></textarea>
         <button class="send" id="sendBtn">Send</button>
@@ -341,7 +362,7 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:44px;lin
   <div id="reportBody" style="display:none"></div>
 </section>
 
-<footer>Intervue AI · Built for the WorkMate Shield Round 2 assignment · Best in Chrome (voice recognition)<br><a href="Intervue-AI-Guide.pdf" download style="color:var(--cyan);font-weight:700">📘 Download the user guide (English + हिंदी PDF)</a></footer>
+<footer>Intervue AI · Built for the WorkMate Shield Round 2 assignment · Works on desktop &amp; mobile — Android Chrome best for voice; iPhone Safari/Chrome supported, typing always works<br><a href="Intervue-AI-Guide.pdf" download style="color:var(--cyan);font-weight:700">📘 Download the user guide (English + हिंदी PDF)</a></footer>
 </div>
 <script>
 "use strict";
@@ -349,9 +370,59 @@ const $=id=>document.getElementById(id);
 const state={model:"",role:"",difficulty:"",total:8,name:"",resume:"",demo:false,language:"en",
   messages:[],transcript:[],qAsked:0,startedAt:0,timerInt:null,busy:false,ended:false,
   recognition:null,listening:false,interimEl:null,finalText:"",silenceTimer:null,voices:[],voice:null,speaking:false,speakToken:0,silenceCount:0,lastQuestion:"",micDenied:false,recErrors:0,noSpeechTimer:null,
-  ttsQueue:[],ttsActive:false,ttsStreamOpen:false,ttsOnDrained:null,speechT0:0,firstSpeechMs:null,streamAbort:null,currentTurn:null,turnLatEl:null,turnLatBase:""};
+  ttsQueue:[],ttsActive:false,ttsStreamOpen:false,ttsOnDrained:null,speechT0:0,firstSpeechMs:null,streamAbort:null,currentTurn:null,turnLatEl:null,turnLatBase:"",
+  textMode:false,interimText:"",lastResultAt:0,emptySessions:0,restartTimer:null,recSession:0,wakeLock:null,sessionGotResult:false};
 if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 for(let i=0;i<28;i++){const b=document.createElement("i");b.style.animationDelay=(i*0.045)+"s";$("wave").appendChild(b);}
+
+/* ---------- platform detection (mobile reliability) ---------- */
+const UA=navigator.userAgent||"";
+const IS_IOS=/iPhone|iPad|iPod/i.test(UA)||(/Macintosh/i.test(UA)&&navigator.maxTouchPoints>1);
+const IS_ANDROID=/Android/i.test(UA);
+const IS_IOS_CHROME=IS_IOS&&/CriOS/i.test(UA);
+const IS_MOBILE=IS_IOS||IS_ANDROID||(window.matchMedia&&matchMedia("(pointer:coarse)").matches&&navigator.maxTouchPoints>0&&window.innerWidth<1024);
+function micHelpText(){
+  if(IS_IOS_CHROME)return "iPhone Chrome: iOS Settings → Chrome → Microphone ON karo, phir page refresh karke dobara try karo.";
+  if(IS_IOS)return "iPhone Safari: address bar ke paas wale settings (aA / tune icon) → Website Settings → Microphone → Allow. Ya iOS Settings → Safari → Microphone.";
+  if(IS_ANDROID)return "Android Chrome: address bar me lock/tune icon → Permissions → Microphone → Allow, phir refresh karo.";
+  return "Browser ke address bar me mic/lock icon se microphone Allow karo, phir refresh karo.";
+}
+function deviceHintText(){
+  if(IS_IOS)return "📱 iPhone detected — Aria ki awaaz + mic Safari/Chrome dono me chalega. Start dabane par mic Allow karna. Agar mic auto-start na ho to ek tap se bol sakte ho, ya type karke jawab de sakte ho — interview rukega nahi.";
+  if(IS_ANDROID)return "📱 Android detected — Chrome me hands-free voice sabse best chalta hai. Start par mic Allow karna.";
+  if(IS_MOBILE)return "📱 Mobile detected — mic Allow karna; voice na chale to typing se interview pura hoga.";
+  return "🎧 Headphones recommended. Chrome/Edge give the best voice recognition.";
+}
+$("deviceHint").textContent=deviceHintText();
+/* iOS only lets speechSynthesis start from a user gesture: unlock it inside
+   the Start tap so Aria's first sentence is not silently dropped. */
+function unlockSpeech(){
+  if(!("speechSynthesis" in window))return;
+  try{
+    speechSynthesis.resume();
+    const u=new SpeechSynthesisUtterance(" ");
+    u.volume=0;u.rate=1;
+    speechSynthesis.speak(u);
+  }catch(e){}
+  pickVoice();
+  setTimeout(pickVoice,600);setTimeout(pickVoice,1600); /* iOS voices load late */
+}
+async function requestWakeLock(){
+  try{
+    if("wakeLock" in navigator&&document.visibilityState==="visible")
+      state.wakeLock=await navigator.wakeLock.request("screen");
+  }catch(e){state.wakeLock=null;}
+}
+function releaseWakeLock(){
+  try{if(state.wakeLock)state.wakeLock.release();}catch(e){}
+  state.wakeLock=null;
+}
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState!=="visible")return;
+  if($("interview").classList.contains("active")&&!state.ended)requestWakeLock();
+  if(state.listening&&!state.recognition&&!state.speaking&&!state.busy)scheduleRecRestart(400);
+});
+window.addEventListener("pagehide",releaseWakeLock);
 
 /* ---------- setup ---------- */
 $("candName").value=localStorage.getItem("intervue_name")||"";
@@ -365,7 +436,7 @@ drop.ondragleave=()=>drop.classList.remove("over");
 drop.ondrop=e=>{e.preventDefault();drop.classList.remove("over");if(e.dataTransfer.files[0])readResume(e.dataTransfer.files[0])};
 fileInput.onchange=()=>{if(fileInput.files[0])readResume(fileInput.files[0])};
 async function readResume(file){
-  if(file.type!=="application/pdf"){showErr("setupErr","Please upload a PDF resume, or paste the text instead.");return;}
+  if(file.type!=="application/pdf"&&!/\.pdf$/i.test(file.name||"")){showErr("setupErr","Please upload a PDF resume, or paste the text instead.");return;}
   try{
     const buf=await file.arrayBuffer();
     const pdf=await pdfjsLib.getDocument({data:buf}).promise;
@@ -423,7 +494,10 @@ ${state.resume?"\nCANDIDATE RESUME:\n"+state.resume:""}`;
 }
 
 function begin(demo){
+  unlockSpeech();requestWakeLock();
   state.demo=demo;state.ended=false;state.qAsked=0;state.messages=[];state.transcript=[];
+  state.textMode=false;state.micDenied=false;state.interimText="";hideModeBanner();
+  $("answerText").placeholder="Hands-free: just speak when Aria finishes. Or type here… (Enter to send)";
   state.model=$("model").value;state.role=$("role").value;
   state.difficulty=$("difficulty").value;state.total=demo?3:parseInt($("qcount").value,10);
   state.name=$("candName").value.trim();localStorage.setItem("intervue_name",state.name);
@@ -662,12 +736,13 @@ function submitAnswer(text){
   text=(text||"").trim();
   if(!text||state.busy||state.ended)return;
   state.silenceCount=0;
-  stopSpeaking();stopListening();
+  stopSpeaking();stopListening();hideModeBanner();
   addMsg("me",text);
   $("answerText").value="";
   interviewerTurn(text);
 }
 $("sendBtn").onclick=()=>submitAnswer($("answerText").value);
+$("answerText").addEventListener("focus",()=>{if(IS_MOBILE)setTimeout(()=>$("answerText").scrollIntoView({block:"nearest",behavior:"smooth"}),300);});
 $("answerText").addEventListener("keydown",e=>{
   if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();submitAnswer($("answerText").value);}
 });
@@ -760,7 +835,12 @@ $("voicePreview").onclick=()=>{
   u.rate=1.02;u.pitch=1.0;
   speechSynthesis.speak(u);
 };
-if("speechSynthesis" in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice;}
+if("speechSynthesis" in window){
+  pickVoice();
+  if(speechSynthesis.addEventListener)speechSynthesis.addEventListener("voiceschanged",pickVoice);
+  else speechSynthesis.onvoiceschanged=pickVoice;
+  if(!speechSynthesis.getVoices().length){setTimeout(pickVoice,500);setTimeout(pickVoice,1500);}
+}
 /* ---------- streaming TTS: sentence-by-sentence speech queue ----------
    Aria starts speaking the first complete sentence while the rest of the
    reply is still streaming in. The mic turns on only after the stream has
@@ -845,6 +925,7 @@ function pumpSpeech(token){
     }
   };
   u.onend=advance;u.onerror=advance;
+  try{speechSynthesis.resume();}catch(e){}
   speechSynthesis.speak(u);
   /* safety net if onend never fires (some browsers drop it) */
   setTimeout(advance,Math.max(9000,next.length*130));
@@ -916,29 +997,79 @@ $("interruptBtn").onclick=()=>{
   }
 };
 
-/* ---------- voice: recognition (hands-free) ---------- */
+/* ---------- voice: recognition (hands-free) ----------
+   Desktop Chrome: one continuous session. Mobile (iOS Safari/Chrome is
+   WebKit, Android Chrome too): continuous mode is flaky, so we run short
+   non-continuous sessions and auto-restart them in a loop until the answer
+   auto-sends after a 2-second pause. Interim results may be missing on
+   mobile — final results alone still drive the silence detection.
+   If recognition is missing/blocked/auto-start is refused (iOS sometimes
+   wants a tap), we never dead-end: Aria keeps speaking and the candidate
+   types, or taps one button to speak. */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 async function requestMic(){
   state.micDenied=false;
   if(!SR){state.micDenied=true;return;}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return; /* let SR ask itself */
   try{
     const stream=await navigator.mediaDevices.getUserMedia({audio:true});
     stream.getTracks().forEach(t=>t.stop());
   }catch(e){state.micDenied=true;}
 }
-function stopListening(){
-  state.listening=false;
-  clearTimeout(state.silenceTimer);clearTimeout(state.noSpeechTimer);
-  if(state.recognition){const r=state.recognition;state.recognition=null;try{r.stop();}catch(e){}}
+function hideModeBanner(){const b=$("modeBanner");if(b){b.style.display="none";b.innerHTML="";}}
+function showTextMode(reason){
+  state.textMode=true;state.listening=false;
+  clearTimeout(state.silenceTimer);clearTimeout(state.noSpeechTimer);clearTimeout(state.restartTimer);
   if(state.interimEl){state.interimEl.parentElement.remove();state.interimEl=null;}
+  setStatus("Your turn — type your answer","Aria will keep speaking. Type below and tap Send. / Aria bolti rahegi, aap type karke jawab do.","");
+  $("answerText").placeholder="Type your answer here… (Enter to send)";
+  const b=$("modeBanner");
+  b.innerHTML="<b>🎤 Voice input unavailable — text mode ON.</b> "+escapeHtml(reason)+
+    "<br>"+escapeHtml(micHelpText())+
+    "<br>Interview rukega nahi: Aria sawal bolti rahegi, aap type karke jawab do. Report bilkul waise hi banegi."+
+    (SR?'<button type="button" class="tap-speak" id="tapSpeakBtn">🎤 Tap karke bolo (try mic again)</button>':"");
+  b.style.display="block";
+  const btn=$("tapSpeakBtn");
+  if(btn)btn.onclick=()=>{ /* inside a user gesture: iOS allows SR start here */
+    state.micDenied=false;state.textMode=false;state.recErrors=0;hideModeBanner();hideErr("ivErr");
+    startListening();
+  };
+  if(!IS_MOBILE)$("answerText").focus();
+  else setTimeout(()=>$("answerText").scrollIntoView({block:"nearest",behavior:"smooth"}),350);
+}
+function stopListening(){
+  state.listening=false;state.recSession++;
+  clearTimeout(state.silenceTimer);clearTimeout(state.noSpeechTimer);clearTimeout(state.restartTimer);
+  if(state.recognition){const r=state.recognition;state.recognition=null;
+    try{r.abort();}catch(e){try{r.stop();}catch(e2){}}}
+  if(state.interimEl){state.interimEl.parentElement.remove();state.interimEl=null;}
+  state.interimText="";
 }
 function armNoSpeechTimer(){
   clearTimeout(state.noSpeechTimer);
   state.noSpeechTimer=setTimeout(handleSilence,14000);
 }
+function currentAnswerText(){
+  return (state.finalText+" "+state.interimText).replace(/\s+/g," ").trim();
+}
+function armSilenceSend(){
+  clearTimeout(state.silenceTimer);
+  if(!currentAnswerText())return;
+  state.silenceTimer=setTimeout(()=>{
+    if(!state.listening||state.busy||state.ended)return;
+    const idle=Date.now()-state.lastResultAt;
+    if(idle<1900){ /* still talking: re-check when the pause completes */
+      clearTimeout(state.silenceTimer);
+      state.silenceTimer=setTimeout(()=>{if(state.listening)armSilenceSend();},Math.max(300,2000-idle));
+      return;
+    }
+    const t=currentAnswerText();
+    if(t){stopListening();submitAnswer(t);}
+  },2000);
+}
 function handleSilence(){
-  if(!state.listening||state.ended||state.busy)return;
-  if(state.finalText.trim())return; // answer in progress; silence timer will send it
+  if(!state.listening||state.ended||state.busy||state.textMode)return;
+  if(currentAnswerText()){armSilenceSend();return;} /* answer in progress */
   stopListening();
   state.silenceCount++;
   if(state.silenceCount>=2){
@@ -957,71 +1088,98 @@ function handleSilence(){
     });
   }
 }
+function scheduleRecRestart(delay){
+  clearTimeout(state.restartTimer);
+  state.restartTimer=setTimeout(()=>{
+    if(state.listening&&!state.recognition&&!state.speaking&&!state.ended&&!state.busy&&document.visibilityState==="visible")
+      startRecognitionSession();
+  },delay);
+}
 function startListening(){
   if(state.ended||state.busy||state.listening||state.speaking)return;
-  if(!SR||state.micDenied){
-    setStatus("Your turn","Microphone unavailable — type your answer below","");
-    showErr("ivErr","Microphone is not available or permission was blocked. Allow the mic in your browser's address bar for the hands-free voice flow, or type your answer below — everything else works the same.");
-    $("answerText").focus();return;
+  if(!SR){
+    showTextMode("This browser has no speech recognition. / Is browser me voice recognition nahi hai — Chrome (Android) ya Safari/Chrome (iPhone) try karo.");
+    return;
   }
-  hideErr("ivErr");
-  const rec=new SR();state.recognition=rec;
-  rec.lang=state.language==="en"?"en-IN":"hi-IN";rec.interimResults=true;rec.continuous=true;
-  state.finalText="";state.listening=true;state.recErrors=0;
+  if(state.micDenied){
+    showTextMode("Microphone permission was blocked. / Mic permission block ho gayi hai.");
+    return;
+  }
+  hideErr("ivErr");hideModeBanner();state.textMode=false;
+  state.finalText="";state.interimText="";state.listening=true;state.recErrors=0;
+  state.emptySessions=0;state.lastResultAt=Date.now();
   setStatus("Listening — speak now","Answer out loud. Pause for 2 seconds when you are done and it sends itself.","listening");
   state.interimEl=addMsg("me","");
   state.interimEl.innerHTML='<span class="interim">Listening…</span>';
   armNoSpeechTimer();
+  startRecognitionSession();
+}
+function startRecognitionSession(){
+  if(!state.listening||state.ended||state.speaking)return;
+  const session=++state.recSession;
+  const rec=new SR();state.recognition=rec;state.sessionGotResult=false;
+  rec.lang=state.language==="en"?"en-IN":"hi-IN";
+  rec.interimResults=true;
+  rec.continuous=!IS_MOBILE; /* mobile: short sessions + auto-restart loop */
+  try{rec.maxAlternatives=1;}catch(e){}
   rec.onresult=e=>{
-    state.recErrors=0;
+    if(session!==state.recSession||!state.listening)return;
+    state.recErrors=0;state.emptySessions=0;state.sessionGotResult=true;
+    const before=currentAnswerText();
     let interim="";
     for(let i=e.resultIndex;i<e.results.length;i++){
       const r=e.results[i];
       if(r.isFinal)state.finalText+=r[0].transcript+" ";
       else interim+=r[0].transcript;
     }
+    state.interimText=interim;
+    const changed=currentAnswerText()!==before;
     if(state.interimEl)state.interimEl.innerHTML=
       escapeHtml(state.finalText)+'<span class="interim">'+escapeHtml(interim)+"</span>";
     $("transcript").scrollTop=$("transcript").scrollHeight;
-    if(state.finalText.trim()||interim.trim())armNoSpeechTimer();
-    clearTimeout(state.silenceTimer);
-    if(state.finalText.trim()){
-      state.silenceTimer=setTimeout(()=>{
-        if(state.listening&&state.finalText.trim()&&!state.busy){
-          const t=state.finalText.trim();stopListening();submitAnswer(t);
-        }
-      },2000);
+    if(changed&&currentAnswerText()){
+      state.lastResultAt=Date.now();
+      armNoSpeechTimer();armSilenceSend();
     }
   };
   rec.onerror=e=>{
-    if(e.error==="not-allowed"||e.error==="service-not-allowed"){
-      state.micDenied=true;stopListening();
-      setStatus("Mic blocked","Type your answer below, or allow microphone access","");
-      showErr("ivErr","Microphone permission was blocked. Allow the mic in your browser's address bar, or type your answer below.");
+    if(session!==state.recSession)return;
+    if(e.error==="not-allowed"||e.error==="service-not-allowed"||e.error==="audio-capture"){
+      state.micDenied=true;state.recognition=null;
+      showTextMode("Microphone could not start ("+e.error+"). / Mic auto-start nahi hua — neeche wala button dabakar bolo, ya type karo.");
     }else if(e.error==="no-speech"||e.error==="aborted"){
-      /* onend will restart recognition while we are still listening */
+      /* onend restarts; fallback in case onend never fires */
+      scheduleRecRestart(IS_MOBILE?900:700);
     }else{
       state.recErrors++;
       if(state.recErrors>=3){
-        stopListening();
-        setStatus("Your turn","Voice recognition is struggling — type your answer below","");
-        showErr("ivErr","Voice recognition error ("+e.error+"). You can type your answer below; the interview continues normally.");
-      }
+        state.recognition=null;
+        showTextMode("Voice recognition error ("+e.error+"). Network check karo, ya type karke jawab do.");
+      }else scheduleRecRestart(900);
     }
   };
   rec.onend=()=>{
-    if(state.listening&&!state.speaking&&!state.ended&&state.recognition===rec){
-      setTimeout(()=>{ if(state.listening&&state.recognition===rec){try{rec.start();}catch(e){}} },250);
-    }
+    if(session!==state.recSession)return;
+    if(state.recognition===rec)state.recognition=null;
+    if(!state.listening||state.speaking||state.ended||state.busy||state.textMode)return;
+    if(!state.sessionGotResult)state.emptySessions++;
+    /* restart loop with gentle backoff so mobile sessions don't spin */
+    const delay=IS_MOBILE?Math.min(450+state.emptySessions*150,1200):250;
+    scheduleRecRestart(delay);
   };
-  try{rec.start();}catch(e){stopListening();setStatus("Your turn","Type your answer below","");}
+  try{rec.start();}
+  catch(e){
+    if(state.recognition===rec)state.recognition=null;
+    if(e&&e.name==="InvalidStateError"){scheduleRecRestart(600);}
+    else showTextMode("Microphone could not auto-start. / Mic auto-start nahi hua — button dabakar bolo, ya type karo.");
+  }
 }
 function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 
 /* ---------- report ---------- */
 async function finishInterview(){
   if(state.ended)return;state.ended=true;
-  clearInterval(state.timerInt);stopSpeaking();stopListening();
+  clearInterval(state.timerInt);stopSpeaking();stopListening();releaseWakeLock();hideModeBanner();
   if(state.currentTurn){state.currentTurn.aborted=true;
     if(state.currentTurn.demoIv)clearInterval(state.currentTurn.demoIv);
     if(state.currentTurn.demoResolve)state.currentTurn.demoResolve({text:"",firstMs:0,totalMs:0});}

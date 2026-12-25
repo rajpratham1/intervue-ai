@@ -75,6 +75,30 @@ resume-based opening questions and a correct infographic report.
 - **Demo mode** — a scripted 3-question interview with a sample report, so
   the full flow can be seen even without the backend.
 
+## Mobile support
+
+Intervue AI works on phones — no app install, just open the deployed link.
+
+- **Android Chrome (best on mobile)** — full hands-free voice: Aria speaks,
+  the mic turns on by itself, and your answer auto-sends after a 2-second
+  pause. Allow microphone permission when asked.
+- **iPhone Safari / Chrome (supported, with notes)** — both use Apple's
+  WebKit engine. The layout is phone-first (dynamic viewport height,
+  safe-area insets, large tap targets), Aria's voice is unlocked from the
+  Start tap, voices load into the picker as iOS provides them, and
+  recognition runs in short auto-restarting sessions because continuous
+  mode is unreliable on mobile. iOS sometimes refuses to auto-start the
+  mic without a tap: if that happens, a **"Tap karke bolo"** button appears
+  for that answer — one tap and you can speak. Allow the mic in
+  Settings → Safari/Chrome → Microphone if it was blocked earlier.
+- **Text fallback (never a dead end)** — if the browser has no speech
+  recognition or mic permission is denied, a clear English + Hinglish
+  notice appears, Aria keeps speaking the questions, and you type your
+  answers instead. The interview and the report work exactly the same.
+- The screen is kept awake during the interview where the browser
+  supports the Wake Lock API, and resume PDF upload (or paste-text) works
+  from the phone's Files picker.
+
 ## Tech stack
 
 - **Frontend:** single-file HTML/CSS/JS (`index.html`) — no build step.
@@ -162,8 +186,10 @@ endpoint, which forwards requests to Groq with the server-side
 
 ## Limitations
 
-- Voice recognition needs Chrome/Edge (Web Speech API); typing always
-  works in any modern browser.
+- Voice recognition uses the Web Speech API: best in desktop Chrome/Edge
+  and Android Chrome; supported on iPhone Safari/Chrome with the notes
+  above (occasionally one tap to start the mic). Typing always works in
+  any modern browser, so the interview can always be completed.
 - Text-to-speech voice quality depends on the OS/browser voices available.
 - Report quality depends on the chosen model; GPT-OSS 120B is recommended.
 
