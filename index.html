@@ -66,6 +66,13 @@ textarea{resize:vertical;min-height:74px}
 .btn:focus-visible,.mic:focus-visible,.send:focus-visible,.endbtn:focus-visible,.guide-btn:focus-visible{outline:3px solid rgba(34,211,238,.65);outline-offset:2px}
 .btn-resume{background:linear-gradient(90deg,#0891b2,var(--cyan));color:#04222b;box-shadow:0 14px 34px rgba(34,211,238,.35);margin-top:18px}
 .btn-resume:hover{transform:translateY(-2px);box-shadow:0 18px 40px rgba(34,211,238,.45)}
+.voice-row{display:flex;gap:10px;align-items:stretch}
+.voice-row select{flex:1;min-width:0}
+.btn-preview{width:auto;flex:none;padding:0 18px;border-radius:13px;background:transparent;border:1px solid var(--border);color:var(--text);font:inherit;font-weight:800;font-size:14px;cursor:pointer;transition:.2s}
+.btn-preview:hover{border-color:var(--cyan);color:var(--cyan)}
+.btn-preview:active{transform:scale(.97)}
+.btn-preview:focus-visible{outline:3px solid rgba(34,211,238,.65);outline-offset:2px}
+@media(max-width:480px){.voice-row{flex-direction:column}.btn-preview{padding:13px 18px}}
 .feats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:20px}
 @media(max-width:860px){.feats{grid-template-columns:1fr 1fr}}
 .feat{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:18px;animation:rise .6s ease both;transition:transform .25s ease,border-color .25s ease}
@@ -241,6 +248,12 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:44px;lin
       </div>
       <label>Your name (optional)</label>
       <input type="text" id="candName" placeholder="e.g. Pratham Kumar">
+      <label>Interviewer voice</label>
+      <div class="voice-row">
+        <select id="voiceSelect" aria-label="Interviewer voice"><option value="">Default voice</option></select>
+        <button type="button" class="btn-preview" id="voicePreview">▶ Preview</button>
+      </div>
+      <div class="hint">Pick how Aria sounds. Your choice is saved on this device.</div>
       <div class="err" id="setupErr"></div>
       <div style="height:20px"></div>
       <button class="btn btn-primary" id="startBtn">Start live interview →</button>
@@ -575,11 +588,60 @@ $("endBtn").onclick=()=>{
 };
 
 /* ---------- voice: TTS ---------- */
-function pickVoice(){
-  const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));
-  const pref=["Google US English","Microsoft Aria","Microsoft Jenny","Samantha","Google UK English Female","Microsoft Zira"];
-  state.voice=vs.find(v=>pref.some(p=>v.name.includes(p)))||vs.find(v=>/female|aria|jenny|samantha|zira/i.test(v.name))||vs[0]||null;
+const FEMALE_VOICES=/female|aria|jenny|samantha|zira|heera|kalpana|priya|neera|veena|karen|moira|tessa|fiona|serena|catherine|joanna|salli|kimberly|amy|emma|nicole|raveena|aditi/i;
+const MALE_VOICES=/\bmale\b|david|guy|christopher|eric|roger|rishi|prabhat|hemant|ravi|daniel|alex|matthew|justin|joey/i;
+function voiceLabel(v){
+  const tags=[];
+  if(FEMALE_VOICES.test(v.name))tags.push("Female");
+  else if(MALE_VOICES.test(v.name))tags.push("Male");
+  if(/natural|neural/i.test(v.name))tags.push("Natural");
+  const accent={"en-in":"Indian English","en-us":"US English","en-gb":"UK English"}[v.lang.toLowerCase()]||v.lang;
+  return v.name+(tags.length?" · "+tags.join(" · "):"")+" ("+accent+")";
 }
+function pickVoice(){
+  const sel=$("voiceSelect");
+  if(!("speechSynthesis" in window)){state.voice=null;return;}
+  const rank=v=>({"en-in":0,"en-us":1,"en-gb":2}[v.lang.toLowerCase()]??3);
+  const seen=new Set();
+  const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang))
+    .filter(v=>{const k=v.name+"|"+v.lang;if(seen.has(k))return false;seen.add(k);return true;})
+    .sort((a,b)=>rank(a)-rank(b)||a.name.localeCompare(b.name));
+  state.voices=vs;
+  const saved=localStorage.getItem("intervue_voice")||"";
+  const current=sel.value||saved;
+  sel.innerHTML="";
+  const def=document.createElement("option");
+  def.value="";def.textContent=vs.length?"Default voice (auto)":"Default voice";
+  sel.appendChild(def);
+  vs.forEach(v=>{
+    const o=document.createElement("option");
+    o.value=v.name+"|"+v.lang;o.textContent=voiceLabel(v);
+    sel.appendChild(o);
+  });
+  sel.value=vs.some(v=>v.name+"|"+v.lang===current)?current:"";
+  applyVoice();
+}
+function applyVoice(){
+  const val=$("voiceSelect").value;
+  if(val){
+    state.voice=state.voices.find(v=>v.name+"|"+v.lang===val)||null;
+    localStorage.setItem("intervue_voice",val);
+  }else{
+    localStorage.removeItem("intervue_voice");
+    const pref=["Google US English","Microsoft Aria","Microsoft Jenny","Samantha","Google UK English Female","Microsoft Zira"];
+    state.voice=state.voices.find(v=>pref.some(p=>v.name.includes(p)))
+      ||state.voices.find(v=>FEMALE_VOICES.test(v.name))||state.voices[0]||null;
+  }
+}
+$("voiceSelect").onchange=applyVoice;
+$("voicePreview").onclick=()=>{
+  if(!("speechSynthesis" in window))return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance("Hi, I am Aria, your interviewer. Shall we begin?");
+  if(state.voice)u.voice=state.voice;
+  u.rate=1.02;u.pitch=1.0;
+  speechSynthesis.speak(u);
+};
 if("speechSynthesis" in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice;}
 function speak(text,onDone){
   if(!$("voiceToggle").checked||!("speechSynthesis" in window)){onDone&&onDone();return;}

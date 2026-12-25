@@ -34,7 +34,9 @@ resume-based opening questions and a correct infographic report.
 - **Real voice** — spoken questions (text-to-speech), live interim
   transcript while you speak, auto-send when you pause, and barge-in: tap
   the mic while the interviewer is talking and it stops to listen. Typing
-  always works as a fallback.
+  always works as a fallback. You can also **choose the interviewer's
+  voice** from the setup card (your browser's English voices, with a
+  Preview button); the choice is saved on your device.
 - **Correct infographic report** — the full transcript is scored by the
   model into strict JSON (with retry), instructed to score *only* what was
   actually said and to cite evidence. Rendered as an animated score ring,
