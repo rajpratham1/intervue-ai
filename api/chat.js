@@ -102,6 +102,14 @@ module.exports = async function handler(req, res) {
     // latency stays low and reasoning never leaks into the spoken reply.
     reasoning_effort: "low",
   };
+  // Interview turns pass stop sequences (speaker labels) so the model can
+  // never simulate the candidate's side of the conversation.
+  if (Array.isArray(body.stop)) {
+    const stop = body.stop
+      .filter((x) => typeof x === "string" && x.length > 0 && x.length <= 40)
+      .slice(0, 4);
+    if (stop.length) payload.stop = stop;
+  }
   // Report generation asks Groq for strict JSON; pass that through.
   if (
     body.response_format &&
