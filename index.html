@@ -100,6 +100,8 @@ select{text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
 .orb.listening{background:radial-gradient(circle at 32% 28%,#a7f3d0,var(--green) 45%,#065f46 80%);box-shadow:0 0 90px rgba(52,211,153,.7)}
 .status{font-weight:800;font-size:17px;min-height:24px}
 .substatus{color:var(--muted);font-size:13px;margin-top:6px;min-height:18px}
+.submit-countdown{display:none;width:fit-content;max-width:100%;margin:10px auto 0;padding:7px 13px;border-radius:99px;border:1px solid rgba(52,211,153,.45);background:rgba(52,211,153,.12);color:#a7f3d0;font-size:12.5px;font-weight:700;line-height:1.35}
+.submit-countdown.on{display:block}
 .wave{display:flex;gap:4px;justify-content:center;align-items:center;height:34px;margin:16px 0 4px}
 .wave i{width:4px;border-radius:4px;background:linear-gradient(var(--cyan),var(--violet));height:6px;transition:height .12s}
 .wave.on i{animation:wv .7s ease-in-out infinite alternate}
@@ -328,6 +330,7 @@ img{max-width:100%}
       <div class="orb-wrap"><div class="ring"></div><div class="ring r2"></div><div class="orb" id="orb"></div></div>
       <div class="status" id="status">Connecting…</div>
       <div class="substatus" id="substatus"></div>
+      <div class="submit-countdown" id="submitCountdown" aria-live="polite"></div>
       <div class="wave" id="wave"></div>
       <div class="stats">
         <div class="stat">Question <b id="qNow">–</b>/<b id="qTotal">8</b></div>
@@ -371,7 +374,7 @@ img{max-width:100%}
 const $=id=>document.getElementById(id);
 const state={model:"",role:"",difficulty:"",total:8,name:"",resume:"",demo:false,language:"en",
   messages:[],transcript:[],qAsked:0,startedAt:0,timerInt:null,busy:false,ended:false,
-  recognition:null,listening:false,interimEl:null,finalText:"",silenceTimer:null,voices:[],voice:null,speaking:false,speakToken:0,silenceCount:0,lastQuestion:"",micDenied:false,recErrors:0,noSpeechTimer:null,
+  recognition:null,listening:false,interimEl:null,finalText:"",silenceTimer:null,silenceCountdownInt:null,voices:[],voice:null,speaking:false,speakToken:0,silenceCount:0,lastQuestion:"",micDenied:false,recErrors:0,noSpeechTimer:null,
   ttsQueue:[],ttsActive:false,ttsStreamOpen:false,ttsOnDrained:null,speechT0:0,firstSpeechMs:null,streamAbort:null,currentTurn:null,turnLatEl:null,turnLatBase:"",
   textMode:false,interimText:"",lastResultAt:0,emptySessions:0,restartTimer:null,recSession:0,wakeLock:null,sessionGotResult:false};
 if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
@@ -1119,12 +1122,15 @@ $("interruptBtn").onclick=()=>{
    Desktop Chrome: one continuous session. Mobile (iOS Safari/Chrome is
    WebKit, Android Chrome too): continuous mode is flaky, so we run short
    non-continuous sessions and auto-restart them in a loop until the answer
-   auto-sends after a 2-second pause. Interim results may be missing on
+   auto-sends after a full 4-second silence. Every new recognised word
+   resets that countdown, and speech starting again cancels it, so an
+   answer is never cut off mid-explanation. Interim results may be missing on
    mobile — final results alone still drive the silence detection.
    If recognition is missing/blocked/auto-start is refused (iOS sometimes
    wants a tap), we never dead-end: Aria keeps speaking and the candidate
    types, or taps one button to speak. */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const AUTO_SUBMIT_SILENCE_MS=4000; /* submit only after 4s of complete silence */
 async function requestMic(){
   state.micDenied=false;
   if(!SR){state.micDenied=true;return;}
@@ -1137,7 +1143,8 @@ async function requestMic(){
 function hideModeBanner(){const b=$("modeBanner");if(b){b.style.display="none";b.innerHTML="";}}
 function showTextMode(reason){
   state.textMode=true;state.listening=false;
-  clearTimeout(state.silenceTimer);clearTimeout(state.noSpeechTimer);clearTimeout(state.restartTimer);
+  cancelSilenceSend();
+  clearTimeout(state.noSpeechTimer);clearTimeout(state.restartTimer);
   if(state.interimEl){state.interimEl.parentElement.remove();state.interimEl=null;}
   setStatus("Your turn — type your answer","Aria will keep speaking. Type below and tap Send. / Aria bolti rahegi, aap type karke jawab do.","");
   $("answerText").placeholder="Type your answer here… (Enter to send)";
@@ -1157,7 +1164,8 @@ function showTextMode(reason){
 }
 function stopListening(){
   state.listening=false;state.recSession++;
-  clearTimeout(state.silenceTimer);clearTimeout(state.noSpeechTimer);clearTimeout(state.restartTimer);
+  cancelSilenceSend();
+  clearTimeout(state.noSpeechTimer);clearTimeout(state.restartTimer);
   if(state.recognition){const r=state.recognition;state.recognition=null;
     try{r.abort();}catch(e){try{r.stop();}catch(e2){}}}
   if(state.interimEl){state.interimEl.parentElement.remove();state.interimEl=null;}
@@ -1170,20 +1178,46 @@ function armNoSpeechTimer(){
 function currentAnswerText(){
   return (state.finalText+" "+state.interimText).replace(/\s+/g," ").trim();
 }
-function armSilenceSend(){
-  clearTimeout(state.silenceTimer);
-  if(!currentAnswerText())return;
+function hideSubmitCountdown(){
+  const el=$("submitCountdown");
+  if(el){el.classList.remove("on");el.textContent="";}
+}
+function cancelSilenceSend(){
+  clearTimeout(state.silenceTimer);state.silenceTimer=null;
+  clearInterval(state.silenceCountdownInt);state.silenceCountdownInt=null;
+  hideSubmitCountdown();
+}
+function showSubmitCountdown(deadline){
+  const el=$("submitCountdown");if(!el)return;
+  const secs=Math.max(1,Math.ceil((deadline-Date.now())/1000));
+  el.textContent=state.language==="hi"
+    ?"जवाब "+secs+" सेकंड में भेजा जाएगा… बोलते रहिए, तो रुक जाएगा"
+    :state.language==="hinglish"
+    ?"Submitting in "+secs+"s… bolte raho to ruk jayega"
+    :"Submitting in "+secs+"s… keep speaking to cancel";
+  el.classList.add("on");
+}
+function scheduleSilenceSend(delay){
+  cancelSilenceSend();
+  if(state.textMode||!currentAnswerText())return; /* voice answers only */
+  const deadline=Date.now()+delay;
+  showSubmitCountdown(deadline);
+  state.silenceCountdownInt=setInterval(()=>showSubmitCountdown(deadline),200);
   state.silenceTimer=setTimeout(()=>{
-    if(!state.listening||state.busy||state.ended)return;
+    cancelSilenceSend();
+    if(!state.listening||state.busy||state.ended||state.textMode)return;
     const idle=Date.now()-state.lastResultAt;
-    if(idle<1900){ /* still talking: re-check when the pause completes */
-      clearTimeout(state.silenceTimer);
-      state.silenceTimer=setTimeout(()=>{if(state.listening)armSilenceSend();},Math.max(300,2000-idle));
+    if(idle<AUTO_SUBMIT_SILENCE_MS-100){ /* words arrived meanwhile: wait out the rest */
+      scheduleSilenceSend(Math.max(300,AUTO_SUBMIT_SILENCE_MS-idle));
       return;
     }
     const t=currentAnswerText();
     if(t){stopListening();submitAnswer(t);}
-  },2000);
+  },delay);
+}
+function armSilenceSend(){
+  /* Called on every new recognised word: always a fresh full 4 seconds. */
+  scheduleSilenceSend(AUTO_SUBMIT_SILENCE_MS);
 }
 function handleSilence(){
   if(!state.listening||state.ended||state.busy||state.textMode)return;
@@ -1226,7 +1260,8 @@ function startListening(){
   hideErr("ivErr");hideModeBanner();state.textMode=false;
   state.finalText="";state.interimText="";state.listening=true;state.recErrors=0;
   state.emptySessions=0;state.lastResultAt=Date.now();
-  setStatus("Listening — speak now","Answer out loud. Pause for 2 seconds when you are done and it sends itself.","listening");
+  cancelSilenceSend();
+  setStatus("Listening — speak now","Answer out loud. It sends itself only after 4 seconds of silence — keep speaking and it will not submit.","listening");
   state.interimEl=addMsg("me","");
   state.interimEl.innerHTML='<span class="interim">Listening…</span>';
   armNoSpeechTimer();
@@ -1240,6 +1275,13 @@ function startRecognitionSession(){
   rec.interimResults=true;
   rec.continuous=!IS_MOBILE; /* mobile: short sessions + auto-restart loop */
   try{rec.maxAlternatives=1;}catch(e){}
+  rec.onspeechstart=()=>{
+    if(session!==state.recSession||!state.listening)return;
+    /* Candidate started speaking again: cancel any pending auto-submit
+       immediately, even before the new words are recognised. The next
+       recognised word re-arms a fresh 4-second countdown. */
+    cancelSilenceSend();
+  };
   rec.onresult=e=>{
     if(session!==state.recSession||!state.listening)return;
     state.recErrors=0;state.emptySessions=0;state.sessionGotResult=true;
@@ -1256,6 +1298,7 @@ function startRecognitionSession(){
       escapeHtml(state.finalText)+'<span class="interim">'+escapeHtml(interim)+"</span>";
     $("transcript").scrollTop=$("transcript").scrollHeight;
     if(changed&&currentAnswerText()){
+      /* New words arrived: reset to a fresh full 4-second silence. */
       state.lastResultAt=Date.now();
       armNoSpeechTimer();armSilenceSend();
     }
